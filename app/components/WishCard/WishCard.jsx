@@ -1,4 +1,3 @@
-
 "use client";
 
 import { motion, useTransform } from "framer-motion";
@@ -35,6 +34,7 @@ function WishCard({ index, card, range, targetScale, progress }) {
                   sizes="(max-width: 700px) 100vw, 38vw"
                   className="wish-card-photo-img"
                   priority={index === 0}
+                  unoptimized
                 />
                 <div className="wish-card-photo-overlay" />
               </>

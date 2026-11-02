@@ -36,6 +36,7 @@ function Hero() {
           height={1900}
           quality={100}
           loading="eager"
+          priority
         />
         {/* <div className="hero-overlay"></div> */}
         {/* <p>to my love,</p> */}

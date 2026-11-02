@@ -1,4 +1,3 @@
-
 "use client";
 
 import { motion, useTransform, useScroll } from "framer-motion";
@@ -64,7 +63,7 @@ function Card({ card, isPreview }) {
         <Image
           src={card.imagelink}
           alt={card.imageAlt || card.caption || "A birthday memory"}
-          unoptimized={isPreview}
+          unoptimized
           height={900}
           width={1600}
         />

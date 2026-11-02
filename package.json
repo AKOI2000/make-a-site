@@ -25,14 +25,14 @@
     "next-auth": "^5.0.0-beta.32",
     "react": "19.3.0",
     "react-dom": "19.3.0",
-    "sass": "^1.105.2",
-    "sharp": "^0.35.5"
+    "sass": "^1.105.2"
   },
   "devDependencies": {
     "babel-plugin-react-compiler": "1.0.0",
     "eslint": "^9",
     "eslint-config-next": "16.4.2",
     "prisma": "^7.10.1",
+    "sharp": "^0.35.5",
     "wrangler": "^4.151.3"
   }
 }

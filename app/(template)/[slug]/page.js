@@ -75,5 +75,9 @@ export default async function Page({ params }) {
     guestbook,
   };
 
-  return <BirthdayClassic content={content} sections={website.sections} />;
+  return (
+    <main>
+      <BirthdayClassic content={content} sections={website.sections} />
+    </main>
+  );
 }

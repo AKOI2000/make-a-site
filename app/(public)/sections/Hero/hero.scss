@@ -1,0 +1,47 @@
+@use "../../../../styles/mixin" as *;
+
+.landing__hero {
+  min-height: 66rem;
+}
+
+.landing__hero-actions {
+  margin-top: 1rem;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2rem;
+}
+
+.landing__hero-note {
+  color: var(--muted);
+  font-size: 1.2rem;
+}
+
+.landing__hero-visual {
+  position: relative;
+  padding-bottom: 3rem;
+
+  .landing__image--main {
+    width: 85%;
+    margin-left: auto;
+    aspect-ratio: 4 / 4.6;
+    box-shadow: 0 2rem 6rem rgba(41, 35, 31, 0.14);
+  }
+
+  .landing__image--small {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 38%;
+    aspect-ratio: 1;
+    border: 0.6rem solid var(--bg);
+    box-shadow: 0 1.5rem 4rem rgba(41, 35, 31, 0.16);
+  }
+}
+
+
+@include respond(mdl) {
+  .landing__hero {
+    min-height: auto;
+  }
+}

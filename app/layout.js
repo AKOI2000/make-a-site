@@ -11,7 +11,7 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" className={author.variable}>
+    <html lang="en" className={`${author.variable} ${britney.variable}`}>
       <body>
         <Suspense fallback={children}>
           <LenisProvider>{children}</LenisProvider>

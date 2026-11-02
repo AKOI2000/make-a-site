@@ -1,4 +1,3 @@
-
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
@@ -116,6 +115,7 @@ function WishPopup({ card, isOpen, onClose }) {
                       height: "auto",
                       objectFit: "cover",
                     }}
+                    unoptimized
                   />
                 ) : (
                   <div

@@ -127,7 +127,7 @@ export default function FinalPhotograph({
                 sizes="(max-width: 600px) 80vw, 420px"
                 className="image"
                 priority={false}
-                unoptimized={isPreview}
+                unoptimized={isPreview || photoContent.image?.startsWith("/api/")}
               />
             </motion.div>
           </div>

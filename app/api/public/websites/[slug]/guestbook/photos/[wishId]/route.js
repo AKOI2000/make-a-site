@@ -1,8 +1,5 @@
-
-import { GetObjectCommand } from "@aws-sdk/client-s3";
-
 import { prisma } from "@/lib/prisma";
-import { r2 } from "@/app/lib/r2";
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 
 export async function GET(request, { params }) {
   try {
@@ -40,29 +37,31 @@ export async function GET(request, { params }) {
       );
     }
 
-    const result = await r2.send(
-      new GetObjectCommand({
-        Bucket: process.env.R2_BUCKET_NAME,
-        Key: wish.photoKey,
-      }),
-    );
+    const { env } = await getCloudflareContext({ async: true });
+    const obj = await env.R2_ASSETS.get(wish.photoKey);
 
-    if (!result.Body) {
+    if (!obj) {
       return Response.json(
         { message: "Guest photo not found." },
         { status: 404 },
       );
     }
 
-    const imageBytes = await result.Body.transformToByteArray();
+    const headers = new Headers({
+      "Cache-Control": "public, max-age=3600, s-maxage=3600",
+      "X-Content-Type-Options": "nosniff",
+    });
 
-    return new Response(imageBytes, {
+    obj.writeHttpMetadata(headers);
+
+    const contentType = headers.get("Content-Type");
+    if (!contentType || !contentType.startsWith("image/")) {
+      headers.set("Content-Type", "image/webp");
+    }
+
+    return new Response(obj.body, {
       status: 200,
-      headers: {
-        "Content-Type": "image/webp",
-        "Cache-Control": "public, max-age=3600, s-maxage=3600",
-        "X-Content-Type-Options": "nosniff",
-      },
+      headers,
     });
   } catch (error) {
     console.error("Public guest photo retrieval failed:", {

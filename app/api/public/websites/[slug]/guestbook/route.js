@@ -1,6 +1,4 @@
-
 import { randomUUID } from "node:crypto";
-import sharp from "sharp";
 import {
   DeleteObjectCommand,
   PutObjectCommand,
@@ -8,12 +6,12 @@ import {
 
 import { prisma } from "@/lib/prisma";
 import { r2 } from "@/app/lib/r2";
+import { toWebp } from "@/lib/process-image";
 
 export const runtime = "nodejs";
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 const MAX_REQUEST_SIZE = MAX_FILE_SIZE + 1024 * 1024;
-const MAX_IMAGE_PIXELS = 40_000_000;
 const MAX_WISHES = 20;
 const MAX_NAME_LENGTH = 80;
 const MAX_MESSAGE_LENGTH = 2000;
@@ -21,7 +19,6 @@ const VISITOR_COOKIE = "gift_guest_visitor";
 const VISITOR_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
-const ALLOWED_FORMATS = ["jpeg", "png", "webp"];
 
 function errorResponse(message, status) {
   return Response.json({ message }, { status });
@@ -162,33 +159,10 @@ export async function POST(request, { params }) {
       const inputBuffer = Buffer.from(await file.arrayBuffer());
 
       try {
-        const image = sharp(inputBuffer, {
-          limitInputPixels: MAX_IMAGE_PIXELS,
+        outputBuffer = await toWebp(inputBuffer, {
+          width: 2000,
+          quality: 85,
         });
-
-        const metadata = await image.metadata();
-
-        if (
-          !ALLOWED_FORMATS.includes(metadata.format) ||
-          !metadata.width ||
-          !metadata.height
-        ) {
-          return errorResponse(
-            "The uploaded file is not a supported image.",
-            400,
-          );
-        }
-
-        outputBuffer = await image
-          .rotate()
-          .resize({
-            width: 2000,
-            height: 2000,
-            fit: "inside",
-            withoutEnlargement: true,
-          })
-          .webp({ quality: 85 })
-          .toBuffer();
       } catch (error) {
         console.error("Guest photo processing failed:", {
           message: error.message,

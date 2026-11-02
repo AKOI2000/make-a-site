@@ -1,19 +1,16 @@
-
 import { randomUUID } from "node:crypto";
-import sharp from "sharp";
 import { DeleteObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
 
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { r2 } from "@/app/lib/r2";
+import { toWebp } from "@/lib/process-image";
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 const MAX_REQUEST_SIZE = MAX_FILE_SIZE + 1024 * 1024;
 const MAX_ASSETS_PER_WEBSITE = 30;
-const MAX_IMAGE_PIXELS = 40_000_000;
 
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
-const ALLOWED_FORMATS = ["jpeg", "png", "webp"];
 
 function getSectionId(value) {
   if (typeof value !== "string") return null;
@@ -100,22 +97,10 @@ export async function POST(request, { params }) {
 
     const inputBuffer = Buffer.from(await file.arrayBuffer());
 
-    const image = sharp(inputBuffer, {
-      limitInputPixels: MAX_IMAGE_PIXELS,
+    const outputBuffer = await toWebp(inputBuffer, {
+      width: 2000,
+      quality: 85,
     });
-
-    const metadata = await image.metadata();
-
-    if (
-      !ALLOWED_FORMATS.includes(metadata.format) ||
-      !metadata.width ||
-      !metadata.height
-    ) {
-      return Response.json(
-        { message: "The uploaded file is not a supported image." },
-        { status: 400 },
-      );
-    }
 
     // Enforce the 30-asset limit across the entire website.
     const [assetCount, sectionAssetCount] = await Promise.all([
@@ -140,17 +125,6 @@ export async function POST(request, { params }) {
         { status: 400 },
       );
     }
-
-    const outputBuffer = await image
-      .rotate()
-      .resize({
-        width: 2000,
-        height: 2000,
-        fit: "inside",
-        withoutEnlargement: true,
-      })
-      .webp({ quality: 85 })
-      .toBuffer();
 
     storageKey =
       `users/${session.user.id}/websites/${websiteId}/${randomUUID()}.webp`;

@@ -1,0 +1,46 @@
+@use "../../../../styles/mixin" as *;
+
+.landing__features {
+  display: grid;
+  gap: 8rem;
+}
+
+.landing__feature--reverse > .landing__feature-visual {
+  order: 2;
+}
+
+.landing__feature-copy {
+  max-width: 48rem;
+}
+
+.landing__feature-visual {
+  position: relative;
+  min-height: 38rem;
+  overflow: hidden;
+  border-radius: var(--radius);
+
+  img {
+    object-fit: cover;
+    transition: transform 0.6s ease;
+  }
+
+  &:hover img {
+    transform: scale(1.035);
+  }
+}
+
+@include respond(mdl) {
+  .landing__feature--reverse > .landing__feature-visual {
+    order: 0;
+  }
+
+  .landing__feature-visual {
+    min-height: 30rem;
+  }
+}
+
+@include respond(mds) {
+  .landing__features {
+    gap: 5rem;
+  }
+}

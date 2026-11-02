@@ -1,4 +1,3 @@
-
 import { notFound, redirect } from "next/navigation";
 import { getSession } from "@/app/lib/auth-sessions";
 import { prisma } from "@/lib/prisma";
@@ -39,7 +38,6 @@ export default async function PreviewWebsitePage({ params }) {
     where: {
       websiteId: website.id,
       ownerId: session.user.id,
-      sectionId: "memories",
       status: "READY",
     },
     orderBy: {
@@ -47,11 +45,14 @@ export default async function PreviewWebsitePage({ params }) {
     },
     select: {
       id: true,
+      sectionId: true,
       altText: true,
       caption: true,
       sortOrder: true,
     },
   });
+
+  const memoryAssets = assets.filter((asset) => asset.sectionId === "memories");
 
   const content = {
     ...website.content,
@@ -59,9 +60,9 @@ export default async function PreviewWebsitePage({ params }) {
       message: website.content?.intro?.message ?? introContent.message,
     },
     envelope: website.content?.envelope,
-    memories: assets.map((asset) => ({
+    memories: memoryAssets.map((asset) => ({
       id: asset.id,
-      imagelink: `/api/websites/${encodeURIComponent(website.id)}/assets/${encodeURIComponent(asset.id)}?sectionId=memories`,
+      imagelink: `/api/websites/${encodeURIComponent(website.id)}/assets/${encodeURIComponent(asset.id)}`,
       imageAlt: asset.altText || asset.caption || "A birthday memory",
       caption: asset.caption || "",
     })),

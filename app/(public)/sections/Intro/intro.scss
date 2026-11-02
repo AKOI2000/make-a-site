@@ -1,0 +1,6 @@
+@use "../../../../styles/mixin" as *;
+
+.landing__section--paper {
+  background: var(--paper);
+  border-block: 1px solid var(--line);
+}
