@@ -1,5 +1,5 @@
-// Single global stylesheet entry point. Section-specific Sass is kept together for now
-// so the existing design stays intact while components are being reorganised.
+
+// Single global stylesheet entry point.
 
 @use "./mixin" as *;
 @use "./variables" as *;
@@ -11,18 +11,16 @@
 }
 
 html {
-  font-size: 62.5%; // 1rem = 10px
-
-  // @include lgrespond(xxxl) {
-  //   font-size: 125%; // 1rem = 12.5px
-  // }
+  font-size: 62.5%;
 
   @include respond(md) {
     font-size: 50%;
   }
 }
 
-//
+.gift-site-font-scope {
+  font-family: var(--font-body), sans-serif;
+}
 
 body {
   margin: 0;
@@ -31,7 +29,7 @@ body {
   overflow-x: hidden;
   background: var(--color-black);
   color: var(--color-ink);
-  font-family: var(--font-body);
+  font-family: var(--font-jakarta), sans-serif;
 }
 
 h1,
@@ -95,23 +93,21 @@ h1,
 h2,
 h3,
 h4,
-h5 {
+h5,
+h6 {
+  font-family: inherit;
   font-weight: 500;
-
 }
 
 p {
   font-size: 1.6rem;
   font-weight: 300;
   line-height: 1.5;
-  font-family: var(--font-body);
-  // color: #eee;
 }
 
 h1 {
   font-size: 8rem;
   text-align: center;
-  font-family: var(--font-display);
   font-weight: 600;
 
   @include respond(mds) {

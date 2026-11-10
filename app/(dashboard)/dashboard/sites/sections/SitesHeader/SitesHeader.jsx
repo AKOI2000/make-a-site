@@ -1,6 +1,8 @@
 import Link from "next/link";
 import "./SitesHeader.scss";
 
+const MAX_WEBSITES = 5;
+
 export default function SitesHeader({ websiteCount = 0 }) {
   return (
     <header className="sites-header">
@@ -14,16 +16,18 @@ export default function SitesHeader({ websiteCount = 0 }) {
 
       <div className="sites-header__actions">
         <span className="sites-header__count">
-          {websiteCount} {websiteCount === 1 ? "website" : "websites"}
+          {websiteCount} out of {MAX_WEBSITES} websites
         </span>
 
-        <Link
-          href="/dashboard/create"
-          className="sites-header__create-button"
-        >
-          <span aria-hidden="true">+</span>
-          Create website
-        </Link>
+        {websiteCount < MAX_WEBSITES && (
+          <Link
+            href="/dashboard/create"
+            className="sites-header__create-button"
+          >
+            <span aria-hidden="true">+</span>
+            Create website
+          </Link>
+        )}
       </div>
     </header>
   );

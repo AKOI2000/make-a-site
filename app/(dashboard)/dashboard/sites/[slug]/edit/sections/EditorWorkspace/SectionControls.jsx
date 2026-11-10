@@ -1,28 +1,24 @@
-
 "use client";
 
 import { useState, useTransition } from "react";
+
 import {
   envelope as defaultEnvelope,
   finalPhotograph as defaultFinalPhotograph,
 } from "@/app/lib/content";
+
 import { saveWebsiteSections } from "./section-actions";
+
 import {
   saveIntroduction,
   saveEnvelope,
   saveGuestbookEmail,
   saveFinalPhotograph,
 } from "./content-actions";
-import PhotoManager from "./PhotoManager";
-import "./SectionControls.scss";
 
-const envelopeFields = [
-  { name: "recipient", label: "Envelope recipient" },
-  { name: "heading", label: "Letter heading" },
-  { name: "greeting", label: "Greeting" },
-  { name: "closing", label: "Closing" },
-  { name: "signature", label: "Signature" },
-];
+import PhotoManager from "./PhotoManager";
+
+import "./SectionControls.scss";
 
 function getObject(value) {
   return value && typeof value === "object" && !Array.isArray(value)
@@ -48,13 +44,13 @@ export default function SectionControls({
     initialGuestbookEmail,
   );
 
-  const [letter, setLetter] = useState(() => ({
-    ...defaultEnvelope,
-    ...getObject(initialContent?.envelope),
-    paragraphs: Array.isArray(initialContent?.envelope?.paragraphs)
-      ? initialContent.envelope.paragraphs
-      : [...defaultEnvelope.paragraphs],
-  }));
+  const [letterParagraphs, setLetterParagraphs] = useState(() => {
+    const savedParagraphs = initialContent?.envelope?.paragraphs;
+
+    return Array.isArray(savedParagraphs) && savedParagraphs.length === 2
+      ? [...savedParagraphs]
+      : [...defaultEnvelope.paragraphs];
+  });
 
   const [finalPhotoContent, setFinalPhotoContent] = useState(() => ({
     ...defaultFinalPhotograph,
@@ -149,37 +145,21 @@ export default function SectionControls({
   }
 
   function handleLetterBlur() {
-    const trimmedLetter = {
-      ...letter,
-      recipient: letter.recipient.trim(),
-      heading: letter.heading.trim(),
-      greeting: letter.greeting.trim(),
-      closing: letter.closing.trim(),
-      signature: letter.signature.trim(),
-      paragraphs: letter.paragraphs.map((paragraph) => paragraph.trim()),
-    };
-
-    const values = [
-      trimmedLetter.recipient,
-      trimmedLetter.heading,
-      trimmedLetter.greeting,
-      trimmedLetter.closing,
-      trimmedLetter.signature,
-      ...trimmedLetter.paragraphs,
-    ];
+    const paragraphs = letterParagraphs.map((paragraph) => paragraph.trim());
 
     if (
-      values.some((value) => !value || value.length > 2000) ||
-      envelopeFields.some((field) => trimmedLetter[field.name].length > 300) ||
-      trimmedLetter.paragraphs.length !== 2
+      paragraphs.length !== 2 ||
+      paragraphs.some((paragraph) => !paragraph || paragraph.length > 2000)
     ) {
-      setSaveError("Please complete the birthday letter fields correctly.");
+      setSaveError(
+        "Both birthday letter paragraphs must contain 1 to 2,000 characters.",
+      );
       setSaveStatus("");
       return;
     }
 
-    setLetter(trimmedLetter);
-    save(saveEnvelope, trimmedLetter, "Birthday letter saved.");
+    setLetterParagraphs(paragraphs);
+    save(saveEnvelope, { paragraphs }, "Birthday letter saved.");
   }
 
   function handleGuestbookEmailBlur() {
@@ -220,11 +200,11 @@ export default function SectionControls({
     if (
       !trimmedContent.line1 ||
       !trimmedContent.line2 ||
-      trimmedContent.line1.length > 300 ||
-      trimmedContent.line2.length > 300
+      trimmedContent.line1.length > 24 ||
+      trimmedContent.line2.length > 46
     ) {
       setSaveError(
-        "Both final photograph lines must contain 1 to 300 characters.",
+        "The first line must be 1 to 24 characters and the second line must be 1 to 46 characters.",
       );
 
       setSaveStatus("");
@@ -253,8 +233,8 @@ export default function SectionControls({
     if (
       !updatedContent.line1 ||
       !updatedContent.line2 ||
-      updatedContent.line1.length > 300 ||
-      updatedContent.line2.length > 300
+      updatedContent.line1.length > 24 ||
+      updatedContent.line2.length > 46
     ) {
       throw new Error(
         "Please complete both final photograph text fields before selecting a photo.",
@@ -365,28 +345,7 @@ export default function SectionControls({
           leave a field.
         </p>
 
-        {envelopeFields.map((field) => (
-          <EditorField
-            key={field.name}
-            id={`letter-${field.name}`}
-            label={field.label}
-            value={letter[field.name]}
-            maxLength={300}
-            disabled={isPending}
-            onChange={(value) => {
-              setLetter((current) => ({
-                ...current,
-                [field.name]: value,
-              }));
-
-              setSaveError("");
-              setSaveStatus("Unsaved changes.");
-            }}
-            onBlur={handleLetterBlur}
-          />
-        ))}
-
-        {letter.paragraphs.map((paragraph, index) => (
+        {letterParagraphs.map((paragraph, index) => (
           <EditorField
             key={index}
             id={`letter-paragraph-${index + 1}`}
@@ -398,12 +357,9 @@ export default function SectionControls({
             disabled={isPending}
             placeholder={`Write paragraph ${index + 1}...`}
             onChange={(value) => {
-              setLetter((current) => ({
-                ...current,
-                paragraphs: current.paragraphs.map((item, i) =>
-                  i === index ? value : item,
-                ),
-              }));
+              setLetterParagraphs((current) =>
+                current.map((item, i) => (i === index ? value : item)),
+              );
 
               setSaveError("");
               setSaveStatus("Unsaved changes.");
@@ -425,9 +381,9 @@ export default function SectionControls({
           id="final-photograph-line1"
           label="First line"
           value={finalPhotoContent.line1 ?? ""}
-          maxLength={300}
+          maxLength={24}
           disabled={isPending}
-          placeholder="Happy Birthday, {name}!"
+          placeholder="Happy Birthday"
           onChange={(value) => {
             setFinalPhotoContent((current) => ({
               ...current,
@@ -444,7 +400,7 @@ export default function SectionControls({
           id="final-photograph-line2"
           label="Second line"
           value={finalPhotoContent.line2 ?? ""}
-          maxLength={300}
+          maxLength={46}
           disabled={isPending}
           placeholder="We love you more than words can say."
           onChange={(value) => {
@@ -537,7 +493,7 @@ function EditorField({
       ) : (
         <input
           id={id}
-          className="section-controls__textarea"
+          className="section-controls__textarea section-controls__input"
           type={type}
           value={value}
           onChange={(event) => onChange(event.target.value)}

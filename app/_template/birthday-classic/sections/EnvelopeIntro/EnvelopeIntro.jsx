@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useRef, useState, useEffect } from "react";
@@ -13,14 +12,11 @@ export default function EnvelopeIntro({ content }) {
 
   const letter = {
     ...envelope,
-    ...content,
-    paragraphs: Array.isArray(content?.paragraphs)
-      ? content.paragraphs
-      : envelope.paragraphs,
+    paragraphs:
+      Array.isArray(content?.paragraphs) && content.paragraphs.length === 2
+        ? content.paragraphs
+        : envelope.paragraphs,
   };
-
-  // console.log(letter);
-  
 
   useEffect(() => {
     function checkMobile() {
@@ -46,13 +42,11 @@ export default function EnvelopeIntro({ content }) {
 
   const flapRotate = useTransform(smooth, [0, 0.22], [0, 175]);
   const flapOpacity = useTransform(smooth, [0.24, 0.32], [1, 0]);
-
   const paperY = useTransform(
     smooth,
     [0, 0.2, 0.4, 1],
     ["0%", "2%", "0%", "0%"],
   );
-
   const envelopeOpacity = useTransform(smooth, [0.28, 0.38], [1, 0]);
   const paperBorderRadius = useTransform(smooth, [0.7, 0.94], [3, 0]);
   const initialTextOpacity = useTransform(smooth, [0, 0.06], [1, 0]);
@@ -61,11 +55,7 @@ export default function EnvelopeIntro({ content }) {
   const paperContentY = useTransform(smooth, [0.5, 0.7], [15, 0]);
 
   return (
-    <section
-      ref={sectionRef}
-      className="envelope-wrapper"
-      aria-label="Opening"
-    >
+    <section ref={sectionRef} className="envelope-wrapper" aria-label="Opening">
       <div className="envelope-sticky">
         <motion.div className="envelope-scene">
           <motion.p
@@ -84,9 +74,13 @@ export default function EnvelopeIntro({ content }) {
           >
             <motion.div
               className="paperContent"
-              style={{ opacity: paperContentOpacity, y: paperContentY }}
+              style={{
+                opacity: paperContentOpacity,
+                y: paperContentY,
+              }}
             >
               <span className="paperEyebrow">{letter.heading}</span>
+
               <p className="paperWord">{letter.greeting}</p>
 
               {letter.paragraphs.map((paragraph, index) => (
@@ -112,11 +106,17 @@ export default function EnvelopeIntro({ content }) {
 
             <motion.div
               className="flap"
-              style={{ rotateX: flapRotate, opacity: flapOpacity }}
+              style={{
+                rotateX: flapRotate,
+                opacity: flapOpacity,
+              }}
             />
           </motion.div>
 
-          <motion.div className="hint" style={{ opacity: scrollHintOpacity }}>
+          <motion.div
+            className="hint"
+            style={{ opacity: scrollHintOpacity }}
+          >
             <span className="hintLine" />
             <span className="hintText">{letter.hint}</span>
           </motion.div>

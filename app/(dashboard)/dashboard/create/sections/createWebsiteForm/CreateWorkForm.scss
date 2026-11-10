@@ -7,6 +7,12 @@
   gap: 3rem;
   width: 100%;
 
+  &__error {
+    color: #d93025;
+    font-size: 1.4rem;
+    margin-top: 1rem;
+  }
+
   &__field {
     display: flex;
     flex-direction: column;

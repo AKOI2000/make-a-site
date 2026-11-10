@@ -1,3 +1,4 @@
+
 import { notFound, redirect } from "next/navigation";
 import { getSession } from "@/app/lib/auth-sessions";
 import { prisma } from "@/lib/prisma";
@@ -52,20 +53,43 @@ export default async function PreviewWebsitePage({ params }) {
     },
   });
 
-  const memoryAssets = assets.filter((asset) => asset.sectionId === "memories");
+  const memoryAssets = assets.filter(
+    (asset) => asset.sectionId === "memories",
+  );
+
+  const finalPhotographAsset = assets.find(
+    (asset) => asset.sectionId === "final-photograph",
+  );
 
   const content = {
     ...website.content,
+
     intro: {
       message: website.content?.intro?.message ?? introContent.message,
     },
+
     envelope: website.content?.envelope,
+
     memories: memoryAssets.map((asset) => ({
       id: asset.id,
-      imagelink: `/api/websites/${encodeURIComponent(website.id)}/assets/${encodeURIComponent(asset.id)}`,
+      imagelink: `/api/websites/${encodeURIComponent(website.id)}/assets/${encodeURIComponent(asset.id)}?sectionId=memories`,
       imageAlt: asset.altText || asset.caption || "A birthday memory",
       caption: asset.caption || "",
     })),
+
+    finalPhotograph: {
+      ...website.content?.finalPhotograph,
+
+      ...(finalPhotographAsset
+        ? {
+            image: `/api/websites/${encodeURIComponent(website.id)}/assets/${encodeURIComponent(finalPhotographAsset.id)}?sectionId=final-photograph`,
+            altText:
+              finalPhotographAsset.altText ||
+              finalPhotographAsset.caption ||
+              "A personal photograph",
+          }
+        : {}),
+    },
   };
 
   const sections =
@@ -75,7 +99,11 @@ export default async function PreviewWebsitePage({ params }) {
 
   return (
     <main className="website-preview">
-      <BirthdayClassic content={content} sections={sections} isPreview />
+      <BirthdayClassic
+        content={content}
+        sections={sections}
+        isPreview
+      />
     </main>
   );
 }

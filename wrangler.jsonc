@@ -1,40 +1,44 @@
+
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "make-a-site",
   "main": ".open-next/worker.js",
   "compatibility_date": "2026-10-21",
   "compatibility_flags": ["nodejs_compat"],
+  "cache": {
+    "enabled": true
+  },
   "vars": {
     "R2_BUCKET_NAME": "make-a-site-assets",
     "R2_ENDPOINT": "https://957cdfd25cef25927ac1a399ebd3b32f.r2.cloudflarestorage.com",
-    "R2_ACCOUNT_ID": "957cdfd25cef25927ac1a399ebd3b32f",
+    "R2_ACCOUNT_ID": "957cdfd25cef25927ac1a399ebd3b32f"
   },
   "assets": {
     "directory": ".open-next/assets",
-    "binding": "ASSETS",
+    "binding": "ASSETS"
   },
   "services": [
     {
       "binding": "WORKER_SELF_REFERENCE",
-      "service": "make-a-site",
-    },
+      "service": "make-a-site"
+    }
   ],
   "observability": {
-    "enabled": true,
+    "enabled": true
   },
   "images": {
-    "binding": "IMAGES",
+    "binding": "IMAGES"
   },
   "r2_buckets": [
     {
       "bucket_name": "make-a-site-cache",
       "binding": "NEXT_INC_CACHE_R2_BUCKET",
-      "remote": true,
+      "remote": true
     },
     {
       "bucket_name": "make-a-site-assets",
       "binding": "R2_ASSETS",
-      "remote": true,
-    },
-  ],
+      "remote": true
+    }
+  ]
 }

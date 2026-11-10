@@ -391,7 +391,7 @@ export default function PhotoManager({
   return (
     <section className="photo-manager">
       <h3>
-        {isFinalPhotograph ? "Final Photograph" : "Memory Wall photos"}
+        {isFinalPhotograph ? "Choose a photograph" : "Memory Wall photos"}
       </h3>
 
       <p>

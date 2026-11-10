@@ -1,7 +1,75 @@
+
 import { notFound } from "next/navigation";
-import { getPublishedWebsiteBySlug } from "@/lib/data/websites";
+import {
+  getPublishedWebsiteBySlug,
+  getPublishedWebsiteSlugs,
+} from "@/lib/data/websites";
 import { getTemplateById } from "@/lib/templates/registry";
 import BirthdayClassic from "@/app/_template/birthday-classic/BirthdayClassic";
+
+// Refresh a published website's cached page at most every 60 seconds.
+export const revalidate = 60;
+
+// Generate pages for published websites during the build.
+export async function generateStaticParams() {
+  const websites = await getPublishedWebsiteSlugs();
+
+  return websites.map((website) => ({
+    slug: website.slug,
+  }));
+}
+
+// Allow published websites created after deployment to be generated
+// when someone visits their URL for the first time.
+export const dynamicParams = true;
+
+export async function generateMetadata({ params }) {
+  const { slug } = await params;
+  const website = await getPublishedWebsiteBySlug(slug);
+
+  if (!website || website.templateId !== "birthday-classic") {
+    return {
+      title: "Birthday Website",
+      description: "A special birthday website with photos and memories.",
+    };
+  }
+
+  const title = website.title || "Birthday Website";
+  const description =
+    website.content?.intro?.message ||
+    `A personal birthday website for ${title}.`;
+
+  const websiteUrl = `/${encodeURIComponent(slug)}`;
+
+  return {
+    title,
+    description,
+    alternates: {
+      canonical: websiteUrl,
+    },
+    openGraph: {
+      title,
+      description,
+      url: websiteUrl,
+      siteName: "Make-A-Site",
+      type: "website",
+      images: [
+        {
+          url: "/birthday-classic-preview.png",
+          width: 1200,
+          height: 630,
+          alt: `${title} preview image`,
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: ["/birthday-classic-preview.png"],
+    },
+  };
+}
 
 export default async function Page({ params }) {
   const { slug } = await params;
@@ -33,7 +101,6 @@ export default async function Page({ params }) {
     (asset) =>
       asset.sectionId === "final-photograph" && asset.status === "READY",
   );
-
 
   const finalPhotograph = {
     ...website.content?.finalPhotograph,

@@ -3,7 +3,6 @@
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/app/lib/auth-sessions";
 import { getTemplateById } from "@/lib/templates/registry";
-
 import { redirect } from "next/navigation";
 import { createWebsiteApi } from "@/lib/data/websites";
 
@@ -48,16 +47,26 @@ export async function createWebsite(formData) {
     throw new Error("That website address is already taken.");
   }
 
-  const website = await createWebsiteApi({
-    ownerId: userId,
-    title,
-    slug,
-    template,
-    recipientName,
-  });
+  let website;
+
+  try {
+    website = await createWebsiteApi({
+      ownerId: userId,
+      title,
+      slug,
+      template,
+      recipientName,
+    });
+  } catch (error) {
+    if (error?.code === "WEBSITE_LIMIT_REACHED") {
+      return {
+        error:
+          "You've reached your limit of 5 websites. Delete an existing website before creating another.",
+      };
+    }
+
+    throw error;
+  }
 
   redirect(`/dashboard/sites/${website.slug}/edit`);
 }
-
-
-

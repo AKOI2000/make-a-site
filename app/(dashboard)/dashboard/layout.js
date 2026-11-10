@@ -3,7 +3,7 @@ import "./dashboard.scss";
 
 export default function DashboardLayout({ children }) {
   return (
-    <div className="dashboard">
+    <div className="dashboard" data-lenis-prevent>
       <Sidebar />
 
       <main className="dashboard__main">

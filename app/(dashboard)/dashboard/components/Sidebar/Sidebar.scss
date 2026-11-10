@@ -44,9 +44,7 @@
   }
 
   &__link {
-    display: flex;
-    align-items: center;
-    gap: 1.2rem;
+    display: block;
 
     padding: 1.3rem 1.4rem;
     border-radius: 0.8rem;
@@ -59,17 +57,16 @@
       background 0.2s ease,
       color 0.2s ease;
 
-    &:hover,
-    &--active {
+    &:hover {
       background: #f5f0eb;
       color: #292524;
     }
-  }
 
-  &__icon {
-    width: 2rem;
-    font-size: 1.8rem;
-    text-align: center;
+    &--active {
+      background: #f5f0eb;
+      color: #292524;
+      font-weight: 600;
+    }
   }
 
   &__bottom {
@@ -80,9 +77,6 @@
   }
 
   &__note {
-    display: flex;
-    align-items: flex-start;
-    gap: 1rem;
     padding: 1.4rem;
     border-radius: 1rem;
     background: #faf7f4;
@@ -95,20 +89,15 @@
     }
   }
 
-  &__note-icon {
-    color: #a16247;
-    font-size: 1.8rem;
-  }
-
   &__logout {
     width: 100%;
     padding: 1.2rem 1.4rem;
 
     border: 0.1rem solid #e7e5e4;
     border-radius: 0.8rem;
-    background: #fff;
+    background: var(--color-black);
 
-    color: #57534e;
+    color: var(--color-white);
     font: inherit;
     font-size: 1.4rem;
     text-align: left;
@@ -119,8 +108,8 @@
       border-color 0.2s ease;
 
     &:hover {
-      background: #faf7f4;
-      border-color: #d6d3d1;
+      background: var(--color-black-light);
+      border-color:var(--color-paper);
     }
   }
 
@@ -130,7 +119,7 @@
     display: none;
   }
 
-  @include respond(md) {
+  @include respond(lg) {
     position: fixed;
     top: 0;
     left: 0;
@@ -187,7 +176,7 @@
       position: fixed;
       z-index: 90;
       top: 1.6rem;
-      left: 1.6rem;
+      right: 1.6rem;
 
       display: flex;
       flex-direction: column;

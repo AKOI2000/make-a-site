@@ -10,19 +10,13 @@ import { logout } from "./actions";
 const navigation = [
   {
     label: "Overview",
-    href: "/dashboard",
-    icon: "⌂",
-  },
+    href: "/dashboard",  },
   {
     label: "My websites",
-    href: "/dashboard/sites",
-    icon: "▧",
-  },
+    href: "/dashboard/sites",  },
   {
     label: "Account",
-    href: "/dashboard/account",
-    icon: "○",
-  },
+    href: "/dashboard/account",  },
 ];
 
 export default function Sidebar() {
@@ -110,9 +104,6 @@ export default function Sidebar() {
                 }`}
                 aria-current={isActive ? "page" : undefined}
               >
-                <span className="sidebar__icon" aria-hidden="true">
-                  {item.icon}
-                </span>
                 <span>{item.label}</span>
               </Link>
             );
@@ -121,9 +112,6 @@ export default function Sidebar() {
 
         <div className="sidebar__bottom">
           <div className="sidebar__note">
-            <span className="sidebar__note-icon" aria-hidden="true">
-              ♡
-            </span>
             <p>Make something meaningful for someone special.</p>
           </div>
 

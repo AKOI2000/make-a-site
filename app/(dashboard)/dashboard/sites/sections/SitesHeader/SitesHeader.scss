@@ -32,8 +32,17 @@
   }
 
   &__count {
-    color: #78716c;
-    font-size: 1.6rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 4.2rem;
+    padding: 1rem 1.4rem;
+    border: 0.1rem solid #e7e5e4;
+    border-radius: 0.8rem;
+    background: #fafaf9;
+    color: #57534e;
+    font-size: 1.4rem;
+    font-weight: 500;
     white-space: nowrap;
   }
 

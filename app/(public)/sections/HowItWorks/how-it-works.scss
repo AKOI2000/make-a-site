@@ -3,20 +3,29 @@
 .landing__steps {
   width: 100%;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(26rem, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 3rem;
 }
 
 .landing__step {
+  min-width: 0;
   padding-top: 2.5rem;
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 1.2rem;
   border-top: 1px solid var(--line);
-
   > span {
-    // @include serif;
     color: var(--accent);
-    font-size: 3rem;
+    font-size: 2.6rem;
+    letter-spacing: -0.04em;
   }
+  p { max-width: 34rem; }
+}
+
+@include respond(mdl) {
+  .landing__steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@include respond(mds) {
+  .landing__steps { grid-template-columns: 1fr; gap: 2.4rem; }
 }

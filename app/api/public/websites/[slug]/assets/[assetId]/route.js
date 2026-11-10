@@ -1,5 +1,8 @@
+
+import { GetObjectCommand } from "@aws-sdk/client-s3";
+
 import { prisma } from "@/lib/prisma";
-import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { r2 } from "@/app/lib/r2";
 
 function getRequestedSection(request) {
   const url = new URL(request.url);
@@ -16,7 +19,7 @@ function getRequestedSection(request) {
     return { sectionId: null, error: null };
   }
 
-  const sectionId = values[0].trim();
+  const sectionId = values[0]?.trim();
 
   if (!sectionId || sectionId.length > 100) {
     return {
@@ -28,84 +31,63 @@ function getRequestedSection(request) {
   return { sectionId, error: null };
 }
 
+async function findPublishedAsset(slug, assetId, sectionId) {
+  return prisma.giftAsset.findFirst({
+    where: {
+      id: assetId,
+      status: "READY",
+      website: {
+        slug,
+        status: "PUBLISHED",
+      },
+      ...(sectionId ? { sectionId } : {}),
+    },
+    select: {
+      storageKey: true,
+    },
+  });
+}
+
+function getImageResponseBody(body) {
+  if (typeof body?.transformToWebStream === "function") {
+    return body.transformToWebStream();
+  }
+
+  return body;
+}
+
 export async function GET(request, { params }) {
   try {
     const { slug, assetId } = await params;
     const { sectionId, error } = getRequestedSection(request);
 
     if (error) {
-      return Response.json(
-        { message: error },
-        { status: 400 },
-      );
+      return Response.json({ message: error }, { status: 400 });
     }
 
-    const asset = await prisma.giftAsset.findFirst({
-      where: {
-        id: assetId,
-        status: "READY",
-        website: {
-          slug,
-          status: "PUBLISHED",
-        },
-        ...(sectionId ? { sectionId } : {}),
-      },
-      select: {
-        storageKey: true,
-        sectionId: true,
-      },
-    });
+    let asset = await findPublishedAsset(slug, assetId, sectionId);
+
+    // If a section ID was supplied, fall back to the asset ID
+    // only after the section-specific lookup fails.
+    if (!asset && sectionId) {
+      asset = await findPublishedAsset(slug, assetId, null);
+    }
 
     if (!asset) {
-      const fallbackAsset = await prisma.giftAsset.findFirst({
-        where: {
-          id: assetId,
-          status: "READY",
-          website: {
-            slug,
-            status: "PUBLISHED",
-          },
-        },
-        select: {
-          storageKey: true,
-          sectionId: true,
-        },
-      });
-
-      if (!fallbackAsset) {
-        return Response.json(
-          { message: "Image not found." },
-          { status: 404 },
-        );
-      }
-    }
-
-    const resolvedAsset = asset ?? (await prisma.giftAsset.findFirst({
-      where: {
-        id: assetId,
-        status: "READY",
-        website: {
-          slug,
-          status: "PUBLISHED",
-        },
-      },
-      select: {
-        storageKey: true,
-        sectionId: true,
-      },
-    }));
-
-    if (!resolvedAsset) {
       return Response.json(
         { message: "Image not found." },
         { status: 404 },
       );
     }
 
-    const { env } = await getCloudflareContext({ async: true });
-    const obj = await env.R2_ASSETS.get(resolvedAsset.storageKey);
+    const result = await r2.send(
+      new GetObjectCommand({
+        Bucket: process.env.R2_BUCKET_NAME,
+        Key: asset.storageKey,
+      }),
+    );
 
-    if (!obj) {
+    if (!result.Body) {
       return Response.json(
         { message: "Image not found." },
         { status: 404 },
@@ -115,16 +97,20 @@ export async function GET(request, { params }) {
     const headers = new Headers({
       "Cache-Control": "public, max-age=3600, s-maxage=3600",
       "X-Content-Type-Options": "nosniff",
+      "Content-Type": result.ContentType?.startsWith("image/")
+        ? result.ContentType
+        : "image/webp",
     });
 
-    obj.writeHttpMetadata(headers);
-
-    const contentType = headers.get("Content-Type");
-    if (!contentType || !contentType.startsWith("image/")) {
-      headers.set("Content-Type", "image/webp");
+    if (result.ContentLength !== undefined) {
+      headers.set("Content-Length", String(result.ContentLength));
     }
 
-    return new Response(obj.body, {
+    if (result.ETag) {
+      headers.set("ETag", result.ETag);
+    }
+
+    return new Response(getImageResponseBody(result.Body), {
       status: 200,
       headers,
     });

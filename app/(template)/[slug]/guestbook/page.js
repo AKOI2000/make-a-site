@@ -1,10 +1,53 @@
-
 import { notFound } from "next/navigation";
 import Link from "next/link";
 
 import { getPublishedWebsiteBySlug } from "@/lib/data/websites";
 import "./guestbook.scss";
 import GuestbookForm from "./sections/GuestbookForm/GuestBookForm";
+
+export async function generateMetadata({ params }) {
+  const { slug } = await params;
+  const website = await getPublishedWebsiteBySlug(slug);
+
+  if (!website || website.templateId !== "birthday-classic") {
+    return {
+      title: "Guestbook",
+      description: "Leave a message for a special birthday celebration.",
+    };
+  }
+
+  const title = `${website.title || "Birthday"} Guestbook`;
+  const description = `Leave a heartfelt message for ${website.title || "this special birthday"}.`;
+
+  return {
+    title,
+    description,
+    alternates: {
+      canonical: `/${encodeURIComponent(slug)}/guestbook`,
+    },
+    openGraph: {
+      title,
+      description,
+      url: `/${encodeURIComponent(slug)}/guestbook`,
+      siteName: "Make-A-Site",
+      type: "website",
+      images: [
+        {
+          url: "/birthday-classic-preview.png",
+          width: 1200,
+          height: 630,
+          alt: `${title} preview image`,
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: ["/birthday-classic-preview.png"],
+    },
+  };
+}
 
 export default async function GuestbookPage({ params }) {
   const { slug } = await params;

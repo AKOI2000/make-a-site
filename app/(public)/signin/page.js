@@ -1,13 +1,19 @@
 import { signIn } from "@/auth";
 import "./signin.scss";
+import Link from "next/link";
+
+export const metadata = {
+  title: "Sign In | Make-A-Site",
+  description: "Sign in to create and manage your personal gift websites.",
+};
 
 export default function SignInPage() {
   return (
     <main className="signin">
       <section className="signin__content">
-        <a href="/" className="signin__brand">
+        <Link href="/" className="signin__brand">
           Make-A-Site
-        </a>
+        </Link>
 
         <div className="signin__body">
           <span className="signin__eyebrow">A little something special</span>
@@ -52,7 +58,6 @@ export default function SignInPage() {
                   d="M24 48c6.48 0 11.93-2.13 15.91-5.8l-7.73-6c-2.15 1.45-4.92 2.3-8.18 2.3-6.26 0-11.57-4.22-13.46-9.91l-7.98 6.19C6.51 43.62 14.62 48 24 48Z"
                 />
               </svg>
-
               Continue with Google
             </button>
           </form>

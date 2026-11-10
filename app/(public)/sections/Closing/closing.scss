@@ -4,3 +4,13 @@
   background: var(--tint);
   border-top: 1px solid var(--line);
 }
+
+.landing__section--tint.landing__stack {
+  align-items: center;
+  text-align: center;
+  .landing__lead { max-width: 58rem; }
+}
+
+@include respond(mds) {
+  .landing__section--tint .landing__title br { display: none; }
+}

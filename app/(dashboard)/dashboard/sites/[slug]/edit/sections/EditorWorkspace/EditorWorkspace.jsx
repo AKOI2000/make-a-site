@@ -30,30 +30,6 @@ export default function EditorWorkspace({ website }) {
           </p>
         </div>
 
-        <div className="editor-workspace__section">
-          <span className="editor-workspace__section-number">01</span>
-          <div>
-            <h3>Content</h3>
-            <p>Edit your messages, photos and wishes.</p>
-          </div>
-        </div>
-
-        <div className="editor-workspace__section">
-          <span className="editor-workspace__section-number">02</span>
-          <div>
-            <h3>Sections</h3>
-            <p>Choose what appears on your website.</p>
-          </div>
-        </div>
-
-        <div className="editor-workspace__section">
-          <span className="editor-workspace__section-number">03</span>
-          <div>
-            <h3>Photos and music</h3>
-            <p>Add personal memories to your website.</p>
-          </div>
-        </div>
-
         <SectionControls
           websiteId={website.id}
           initialSections={sections}

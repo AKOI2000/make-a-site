@@ -12,10 +12,7 @@ export async function saveIntroduction(websiteId, message) {
     throw new Error("You must be signed in to edit this website.");
   }
 
-  if (
-    typeof websiteId !== "string" ||
-    typeof message !== "string"
-  ) {
+  if (typeof websiteId !== "string" || typeof message !== "string") {
     throw new Error("Invalid introduction content.");
   }
 
@@ -92,34 +89,6 @@ export async function saveEnvelope(websiteId, submittedEnvelope) {
     throw new Error("Invalid birthday letter content.");
   }
 
-  const fields = [
-    "recipient",
-    "heading",
-    "greeting",
-    "closing",
-    "signature",
-  ];
-
-  const envelopeContent = {};
-
-  for (const field of fields) {
-    const value = submittedEnvelope[field];
-
-    if (typeof value !== "string") {
-      throw new Error(`Invalid birthday letter ${field}.`);
-    }
-
-    const trimmedValue = value.trim();
-
-    if (!trimmedValue || trimmedValue.length > 300) {
-      throw new Error(
-        `The birthday letter ${field} must contain between 1 and 300 characters.`
-      );
-    }
-
-    envelopeContent[field] = trimmedValue;
-  }
-
   if (
     !Array.isArray(submittedEnvelope.paragraphs) ||
     submittedEnvelope.paragraphs.length !== 2
@@ -127,17 +96,19 @@ export async function saveEnvelope(websiteId, submittedEnvelope) {
     throw new Error("The birthday letter must have exactly two paragraphs.");
   }
 
-  envelopeContent.paragraphs = submittedEnvelope.paragraphs.map(
+  const paragraphs = submittedEnvelope.paragraphs.map(
     (paragraph, index) => {
       if (typeof paragraph !== "string") {
-        throw new Error(`Invalid birthday letter paragraph ${index + 1}.`);
+        throw new Error(
+          `Invalid birthday letter paragraph ${index + 1}.`
+        );
       }
 
       const trimmedParagraph = paragraph.trim();
 
       if (!trimmedParagraph || trimmedParagraph.length > 2000) {
         throw new Error(
-          `Each birthday letter paragraph must contain between 1 and 2,000 characters.`
+          "Each birthday letter paragraph must contain between 1 and 2,000 characters."
         );
       }
 
@@ -184,7 +155,7 @@ export async function saveEnvelope(websiteId, submittedEnvelope) {
         ...existingContent,
         envelope: {
           ...existingEnvelope,
-          ...envelopeContent,
+          paragraphs,
         },
       },
     },
@@ -192,8 +163,6 @@ export async function saveEnvelope(websiteId, submittedEnvelope) {
 
   return { success: true };
 }
-
-
 
 export async function saveGuestbookEmail(websiteId, email) {
   const session = await getSession();
@@ -203,10 +172,7 @@ export async function saveGuestbookEmail(websiteId, email) {
     throw new Error("You must be signed in to edit this website.");
   }
 
-  if (
-    typeof websiteId !== "string" ||
-    typeof email !== "string"
-  ) {
+  if (typeof websiteId !== "string" || typeof email !== "string") {
     throw new Error("Invalid guestbook email.");
   }
 
@@ -250,7 +216,6 @@ export async function saveGuestbookEmail(websiteId, email) {
   return { success: true };
 }
 
-
 export async function saveFinalPhotograph(websiteId, submittedContent) {
   const session = await getSession();
   const userId = session?.user?.id;
@@ -270,7 +235,12 @@ export async function saveFinalPhotograph(websiteId, submittedContent) {
 
   const finalPhotographContent = {};
 
-  for (const field of ["line1", "line2"]) {
+  const fieldLimits = {
+    line1: 24,
+    line2: 46,
+  };
+
+  for (const [field, maxLength] of Object.entries(fieldLimits)) {
     const value = submittedContent[field];
 
     if (typeof value !== "string") {
@@ -279,9 +249,9 @@ export async function saveFinalPhotograph(websiteId, submittedContent) {
 
     const trimmedValue = value.trim();
 
-    if (!trimmedValue || trimmedValue.length > 300) {
+    if (!trimmedValue || trimmedValue.length > maxLength) {
       throw new Error(
-        `Final photograph ${field} must contain between 1 and 300 characters.`,
+        `Final photograph ${field} must contain between 1 and ${maxLength} characters.`
       );
     }
 
@@ -330,7 +300,7 @@ export async function saveFinalPhotograph(websiteId, submittedContent) {
 
     if (!imageAsset) {
       throw new Error(
-        "The selected image was not found in Final Photograph.",
+        "The selected image was not found in Final Photograph."
       );
     }
 
@@ -370,4 +340,3 @@ export async function saveFinalPhotograph(websiteId, submittedContent) {
 
   return { success: true };
 }
-

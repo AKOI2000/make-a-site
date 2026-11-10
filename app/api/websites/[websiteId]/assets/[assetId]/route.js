@@ -1,3 +1,4 @@
+
 import { randomUUID } from "node:crypto";
 import {
   DeleteObjectCommand,
@@ -7,15 +8,13 @@ import {
 
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
-import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { r2 } from "@/app/lib/r2";
 import { toWebp } from "@/lib/process-image";
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 const MAX_REQUEST_SIZE = MAX_FILE_SIZE + 1024 * 1024;
-const MAX_IMAGE_PIXELS = 40_000_000;
 
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
-const ALLOWED_FORMATS = ["jpeg", "png", "webp"];
 
 function getSectionId(value) {
   if (typeof value !== "string") return null;
@@ -48,12 +47,10 @@ async function processImage(file) {
 
   const inputBuffer = Buffer.from(await file.arrayBuffer());
 
-  const outputBuffer = await toWebp(inputBuffer, {
+  return toWebp(inputBuffer, {
     width: 2000,
     quality: 85,
   });
-
-  return outputBuffer;
 }
 
 async function getOwnedAsset(websiteId, assetId, userId, sectionId) {
@@ -122,6 +119,14 @@ function getRequestedSection(request) {
   return { sectionId, error: null };
 }
 
+function getImageResponseBody(body) {
+  if (typeof body?.transformToWebStream === "function") {
+    return body.transformToWebStream();
+  }
+
+  return body;
+}
+
 // GET: Retrieve an image from private R2 storage.
 export async function GET(request, { params }) {
   try {
@@ -155,10 +160,14 @@ export async function GET(request, { params }) {
       );
     }
 
-    const { env } = await getCloudflareContext({ async: true });
-    const obj = await env.R2_ASSETS.get(asset.storageKey);
+    const result = await r2.send(
+      new GetObjectCommand({
+        Bucket: process.env.R2_BUCKET_NAME,
+        Key: asset.storageKey,
+      }),
+    );
 
-    if (!obj) {
+    if (!result.Body) {
       return Response.json(
         { message: "Image not found." },
         { status: 404 },
@@ -168,16 +177,20 @@ export async function GET(request, { params }) {
     const headers = new Headers({
       "Cache-Control": "private, no-store",
       "X-Content-Type-Options": "nosniff",
+      "Content-Type": result.ContentType?.startsWith("image/")
+        ? result.ContentType
+        : "image/webp",
     });
 
-    obj.writeHttpMetadata(headers);
-
-    const contentType = headers.get("Content-Type");
-    if (!contentType || !contentType.startsWith("image/")) {
-      headers.set("Content-Type", "image/webp");
+    if (result.ContentLength !== undefined) {
+      headers.set("Content-Length", String(result.ContentLength));
     }
 
-    return new Response(obj.body, {
+    if (result.ETag) {
+      headers.set("ETag", result.ETag);
+    }
+
+    return new Response(getImageResponseBody(result.Body), {
       status: 200,
       headers,
     });

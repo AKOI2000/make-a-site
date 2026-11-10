@@ -21,11 +21,14 @@ export default function CreateWebsiteForm() {
   const [slug, setSlug] = useState("");
   const [slugEdited, setSlugEdited] = useState(false);
   const [templateId, setTemplateId] = useState("birthday-classic");
+  const [error, setError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   function handleRecipientChange(event) {
     const value = event.target.value;
 
     setRecipientName(value);
+    setError("");
 
     if (!slugEdited) {
       setSlug(createSlug(value));
@@ -40,18 +43,34 @@ export default function CreateWebsiteForm() {
     });
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
 
-    const formData = new FormData(event.currentTarget);
-    formData.set("templateId", templateId);
+    if (isSubmitting) return;
 
-    createWebsite(formData);
+    setError("");
+    setIsSubmitting(true);
+
+    try {
+      const formData = new FormData(event.currentTarget);
+      formData.set("templateId", templateId);
+
+      const result = await createWebsite(formData);
+
+      if (result?.error) {
+        setError(result.error);
+        setIsSubmitting(false);
+      }
+    } catch (error) {
+      setError(
+        error.message || "Something went wrong. Please try again.",
+      );
+      setIsSubmitting(false);
+    }
   }
 
   return (
     <form className="create-form" onSubmit={handleSubmit}>
-      <input type="hidden" name="recipientName" value={recipientName} />
       <div className="create-form__field">
         <label htmlFor="recipientName">Who is this gift for?</label>
 
@@ -76,7 +95,10 @@ export default function CreateWebsiteForm() {
           type="text"
           placeholder="e.g. Alausa's Birthday Website"
           value={title}
-          onChange={(event) => setTitle(event.target.value)}
+          onChange={(event) => {
+            setTitle(event.target.value);
+            setError("");
+          }}
           maxLength={100}
           required
         />
@@ -97,6 +119,7 @@ export default function CreateWebsiteForm() {
             onChange={(event) => {
               setSlugEdited(true);
               setSlug(createSlug(event.target.value));
+              setError("");
             }}
             maxLength={60}
             pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
@@ -111,13 +134,24 @@ export default function CreateWebsiteForm() {
 
       <TemplateSelection
         selectedTemplate={templateId}
-        onSelect={setTemplateId}
+        onSelect={(value) => {
+          setTemplateId(value);
+          setError("");
+        }}
       />
+
+      {error && (
+        <p className="create-form__error" role="alert">
+          {error}
+        </p>
+      )}
 
       <footer className="create-form__footer">
         <p>Your website will start as a private draft.</p>
 
-        <button type="submit">Continue</button>
+        <button type="submit" disabled={isSubmitting}>
+          {isSubmitting ? "Creating..." : "Continue"}
+        </button>
       </footer>
     </form>
   );

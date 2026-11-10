@@ -12,13 +12,13 @@
     overflow: auto;
     flex: 1;
     min-width: 0;
-    padding: 4rem;
+    padding: 2rem;
     -webkit-overflow-scrolling: touch;
   }
 
   &__content {
     width: 100%;
-    max-width: 120rem;
+    // max-width: 120rem;
     margin: 0 auto;
   }
 
@@ -26,7 +26,8 @@
     flex-direction: column;
 
     &__main {
-      padding: 7rem 2.4rem 2.4rem 2.4rem;
+      // padding: 7rem 0 2.4rem;
+      padding: 4rem 2rem;
       // padding-top: 6rem;
     }
   }

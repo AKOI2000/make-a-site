@@ -1,6 +1,23 @@
 @use "../../../../styles/mixin" as *;
 
-.landing__section--paper {
-  background: var(--paper);
-  border-block: 1px solid var(--line);
+.landing__intro {
+  padding-block: clamp(8rem, 12vw, 16rem) clamp(6rem, 8vw, 10rem);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2.4rem;
+  text-align: center;
+  .landing__title {
+    max-width: 100rem;
+    font-size: clamp(3.6rem, 6vw, 7.6rem);
+    line-height: 1.02;
+  }
+  .landing__lead { max-width: 66rem; }
+}
+
+@include respond(mds) {
+  .landing__intro {
+    padding-block: 7rem 6rem;
+    .landing__title br { display: none; }
+  }
 }

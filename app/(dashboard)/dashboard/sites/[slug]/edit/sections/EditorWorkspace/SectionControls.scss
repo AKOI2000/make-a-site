@@ -115,14 +115,12 @@
   }
 
   &__content-editor {
-    margin-top: 2.8rem;
-    padding-top: 2.4rem;
-    border-top: 0.1rem solid #e7e5e4;
+    margin-top: 2.4rem;
   }
 
   &__field-label {
     display: block;
-    margin: 2rem 0 0.8rem;
+    margin: 1.4rem 0 0.6rem;
     color: #44403c;
     font-size: 1.3rem;
     font-weight: 500;
@@ -167,6 +165,13 @@
     }
   }
 
+  &__input {
+    min-height: 4.8rem;
+    padding: 1.1rem 1.4rem;
+    line-height: 1.5;
+    resize: none;
+  }
+
   &__character-count {
     margin: 0.8rem 0 0;
     color: #a8a29e;
@@ -183,7 +188,7 @@
   }
 
   @include respond(md) {
-    &__textarea {
+    &__textarea:not(.section-controls__input) {
       min-height: 13rem;
     }
   }
@@ -211,11 +216,10 @@
     }
 
     &__content-editor {
-      margin-top: 2.4rem;
-      padding-top: 2rem;
+      margin-top: 2rem;
     }
 
-    &__textarea {
+    &__textarea:not(.section-controls__input) {
       min-height: 12rem;
       padding: 1.2rem;
       font-size: 1.4rem;

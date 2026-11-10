@@ -1,0 +1,132 @@
+@use "../../../../styles/mixin.scss" as *;
+
+.website-delete-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  background: rgb(28 25 23 / 55%);
+  backdrop-filter: blur(0.3rem);
+
+  &__content {
+    width: 100%;
+    max-width: 42rem;
+    padding: 3rem;
+    border: 0.1rem solid #e7e5e4;
+    border-radius: 1.6rem;
+    background: #fff;
+    box-shadow: 0 2rem 6rem rgb(0 0 0 / 15%);
+  }
+
+  &__icon {
+    display: grid;
+    width: 4.4rem;
+    height: 4.4rem;
+    place-items: center;
+    margin-bottom: 2rem;
+    border-radius: 50%;
+    background: #fef2f2;
+    color: #b91c1c;
+    font-size: 2.2rem;
+    font-weight: 700;
+  }
+
+  &__title {
+    margin: 0;
+    color: #292524;
+    font-size: 2.2rem;
+    font-weight: 600;
+  }
+
+  &__description {
+    margin: 1.2rem 0 0;
+    color: #78716c;
+    font-size: 1.4rem;
+    line-height: 1.7;
+
+    strong {
+      color: #44403c;
+      font-weight: 600;
+    }
+  }
+
+  &__error {
+    margin: 1.6rem 0 0;
+    padding: 1rem 1.2rem;
+    border: 0.1rem solid #fecaca;
+    border-radius: 0.8rem;
+    background: #fef2f2;
+    color: #b91c1c;
+    font-size: 1.3rem;
+    line-height: 1.5;
+  }
+
+  &__actions {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-top: 2.4rem;
+  }
+
+  &__cancel,
+  &__confirm {
+    display: inline-flex;
+    min-height: 4.2rem;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem 1.6rem;
+    border: 0.1rem solid transparent;
+    border-radius: 0.8rem;
+    font-family: inherit;
+    font-size: 1.3rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition:
+      background 180ms ease,
+      border-color 180ms ease,
+      color 180ms ease;
+
+    &:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+  }
+
+  &__cancel {
+    border-color: #e7e5e4;
+    background: #fff;
+    color: #57534e;
+
+    &:hover:not(:disabled) {
+      background: #fafaf9;
+    }
+  }
+
+  &__confirm {
+    background: #b91c1c;
+    color: #fff;
+
+    &:hover:not(:disabled) {
+      background: #991b1b;
+    }
+  }
+
+  @include respond(sm) {
+    &__content {
+      padding: 2.4rem 2rem;
+    }
+
+    &__actions {
+      flex-direction: column-reverse;
+    }
+
+    &__cancel,
+    &__confirm {
+      width: 100%;
+    }
+  }
+}
