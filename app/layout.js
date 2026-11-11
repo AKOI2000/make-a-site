@@ -1,6 +1,6 @@
-
 import { Suspense } from "react";
 import LenisProvider from "@/app/_context/LenisProvider";
+import QueryProvider from "@/app/_providers/QueryProvider";
 import "@/styles/globals.scss";
 import { jakarta } from "@/app/fonts";
 
@@ -39,7 +39,9 @@ export default function RootLayout({ children }) {
     <html lang="en" className={jakarta.variable}>
       <body>
         <Suspense fallback={children}>
-          <LenisProvider>{children}</LenisProvider>
+          <LenisProvider>
+            <QueryProvider>{children}</QueryProvider>
+          </LenisProvider>
         </Suspense>
       </body>
     </html>

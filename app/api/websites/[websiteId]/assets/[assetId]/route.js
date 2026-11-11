@@ -1,4 +1,3 @@
-
 import { randomUUID } from "node:crypto";
 import {
   DeleteObjectCommand,
@@ -15,6 +14,24 @@ const MAX_FILE_SIZE = 10 * 1024 * 1024;
 const MAX_REQUEST_SIZE = MAX_FILE_SIZE + 1024 * 1024;
 
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
+
+function getPrivateNoStoreHeaders(extraHeaders = {}) {
+  const headers = new Headers({
+    "Cache-Control":
+      "private, no-store, no-cache, max-age=0, must-revalidate",
+    Pragma: "no-cache",
+    Expires: "0",
+    Vary: "Cookie, Authorization",
+  });
+
+  Object.entries(extraHeaders).forEach(([key, value]) => {
+    if (value !== undefined && value !== null) {
+      headers.set(key, String(value));
+    }
+  });
+
+  return headers;
+}
 
 function getSectionId(value) {
   if (typeof value !== "string") return null;
@@ -135,7 +152,7 @@ export async function GET(request, { params }) {
     if (!session?.user?.id) {
       return Response.json(
         { message: "You must sign in first." },
-        { status: 401 },
+        { status: 401, headers: getPrivateNoStoreHeaders() },
       );
     }
 
@@ -143,7 +160,7 @@ export async function GET(request, { params }) {
     const { sectionId, error } = getRequestedSection(request);
 
     if (error) {
-      return Response.json({ message: error }, { status: 400 });
+      return Response.json({ message: error }, { status: 400, headers: getPrivateNoStoreHeaders() });
     }
 
     const asset = await getOwnedAsset(
@@ -156,7 +173,7 @@ export async function GET(request, { params }) {
     if (!asset) {
       return Response.json(
         { message: "Image not found." },
-        { status: 404 },
+        { status: 404, headers: getPrivateNoStoreHeaders() },
       );
     }
 
@@ -170,13 +187,17 @@ export async function GET(request, { params }) {
     if (!result.Body) {
       return Response.json(
         { message: "Image not found." },
-        { status: 404 },
+        { status: 404, headers: getPrivateNoStoreHeaders() },
       );
     }
 
     const headers = new Headers({
-      "Cache-Control": "private, no-store",
+      "Cache-Control":
+        "private, no-store, no-cache, max-age=0, must-revalidate",
       "X-Content-Type-Options": "nosniff",
+      Pragma: "no-cache",
+      Expires: "0",
+      Vary: "Cookie, Authorization",
       "Content-Type": result.ContentType?.startsWith("image/")
         ? result.ContentType
         : "image/webp",
@@ -212,7 +233,7 @@ export async function PATCH(request, { params }) {
     if (!session?.user?.id) {
       return Response.json(
         { message: "You must sign in first." },
-        { status: 401 },
+        { status: 401, headers: getPrivateNoStoreHeaders() },
       );
     }
 
@@ -220,7 +241,7 @@ export async function PATCH(request, { params }) {
     const { sectionId, error } = getRequestedSection(request);
 
     if (error) {
-      return Response.json({ message: error }, { status: 400 });
+      return Response.json({ message: error }, { status: 400, headers: getPrivateNoStoreHeaders() });
     }
 
     const asset = await getOwnedAsset(
@@ -233,7 +254,7 @@ export async function PATCH(request, { params }) {
     if (!asset) {
       return Response.json(
         { message: "Image not found." },
-        { status: 404 },
+        { status: 404, headers: getPrivateNoStoreHeaders() },
       );
     }
 
@@ -320,7 +341,7 @@ export async function PATCH(request, { params }) {
 
     return Response.json(
       { message: "Photo details could not be saved." },
-      { status: 500 },
+      { status: 500, headers: getPrivateNoStoreHeaders() },
     );
   }
 }
@@ -335,7 +356,7 @@ export async function PUT(request, { params }) {
     if (!session?.user?.id) {
       return Response.json(
         { message: "You must sign in first." },
-        { status: 401 },
+        { status: 401, headers: getPrivateNoStoreHeaders() },
       );
     }
 
@@ -343,7 +364,7 @@ export async function PUT(request, { params }) {
     const { sectionId, error } = getRequestedSection(request);
 
     if (error) {
-      return Response.json({ message: error }, { status: 400 });
+      return Response.json({ message: error }, { status: 400, headers: getPrivateNoStoreHeaders() });
     }
 
     const asset = await getOwnedAsset(
@@ -356,7 +377,7 @@ export async function PUT(request, { params }) {
     if (!asset) {
       return Response.json(
         { message: "Image not found." },
-        { status: 404 },
+        { status: 404, headers: getPrivateNoStoreHeaders() },
       );
     }
 
@@ -411,7 +432,7 @@ export async function PUT(request, { params }) {
     return Response.json({
       message: "Image replaced successfully.",
       asset: updatedAsset,
-    });
+    }, { headers: getPrivateNoStoreHeaders() });
   } catch (error) {
     if (newStorageKey) {
       try {
@@ -429,7 +450,7 @@ export async function PUT(request, { params }) {
     if (error.status) {
       return Response.json(
         { message: error.message },
-        { status: error.status },
+        { status: error.status, headers: getPrivateNoStoreHeaders() },
       );
     }
 
@@ -437,7 +458,7 @@ export async function PUT(request, { params }) {
 
     return Response.json(
       { message: "The image could not be replaced." },
-      { status: 500 },
+      { status: 500, headers: getPrivateNoStoreHeaders() },
     );
   }
 }
@@ -450,7 +471,7 @@ export async function DELETE(request, { params }) {
     if (!session?.user?.id) {
       return Response.json(
         { message: "You must sign in first." },
-        { status: 401 },
+        { status: 401, headers: getPrivateNoStoreHeaders() },
       );
     }
 
@@ -458,7 +479,7 @@ export async function DELETE(request, { params }) {
     const { sectionId, error } = getRequestedSection(request);
 
     if (error) {
-      return Response.json({ message: error }, { status: 400 });
+      return Response.json({ message: error }, { status: 400, headers: getPrivateNoStoreHeaders() });
     }
 
     const asset = await getOwnedAsset(
@@ -471,7 +492,7 @@ export async function DELETE(request, { params }) {
     if (!asset) {
       return Response.json(
         { message: "Image not found." },
-        { status: 404 },
+        { status: 404, headers: getPrivateNoStoreHeaders() },
       );
     }
 
@@ -493,7 +514,7 @@ export async function DELETE(request, { params }) {
     return Response.json({
       message: "Photo deleted successfully.",
       assetId: asset.id,
-    });
+    }, { headers: getPrivateNoStoreHeaders() });
   } catch (error) {
     console.error("Photo deletion failed:", {
       name: error.name,
@@ -503,7 +524,7 @@ export async function DELETE(request, { params }) {
 
     return Response.json(
       { message: "The photo could not be deleted." },
-      { status: 500 },
+      { status: 500, headers: getPrivateNoStoreHeaders() },
     );
   }
 }

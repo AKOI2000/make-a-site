@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { useState } from "react";
+import { websiteKeys } from "@/app/lib/query-keys";
 import "./PhotoManager.scss";
 
 import PhotoUpload from "./components/PhotoUpload";
@@ -14,17 +20,48 @@ export default function PhotoManager({
   onSelectAsset,
   allowMultiple = true,
 }) {
-  const [assets, setAssets] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [isUploading, setIsUploading] = useState(false);
+  const queryClient = useQueryClient();
   const [savingAssetId, setSavingAssetId] = useState(null);
   const [replacingAssetId, setReplacingAssetId] = useState(null);
   const [deletingAssetId, setDeletingAssetId] = useState(null);
   const [selectingAssetId, setSelectingAssetId] = useState(null);
-  const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [localError, setLocalError] = useState("");
 
   const isFinalPhotograph = sectionId === "final-photograph";
+
+  const queryKey =
+    websiteId && sectionId
+      ? websiteKeys.assets(websiteId, sectionId)
+      : ["website", websiteId, "assets", sectionId];
+
+  const assetQuery = useQuery({
+    queryKey,
+    enabled: Boolean(websiteId && sectionId),
+    staleTime: 30 * 1000,
+    gcTime: 5 * 60 * 1000,
+    queryFn: async () => {
+      const response = await fetch(
+        `/api/websites/${encodeURIComponent(websiteId)}/assets?sectionId=${encodeURIComponent(sectionId)}`,
+      );
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          result.message || "The uploaded photos could not be retrieved.",
+        );
+      }
+
+      return (result.assets ?? []).map((asset) => ({
+        ...asset,
+        caption: asset.caption ?? "",
+        altText: asset.altText ?? "",
+      }));
+    },
+  });
+
+  const assets = assetQuery.data ?? [];
   const showUpload = allowMultiple || assets.length === 0;
 
   const encodedWebsiteId = encodeURIComponent(websiteId ?? "");
@@ -46,74 +83,16 @@ export default function PhotoManager({
     );
   }
 
-  useEffect(() => {
-    let cancelled = false;
-
-    async function loadAssets() {
-      setIsLoading(true);
-      setError("");
-
-      try {
-        const response = await fetch(
-          `/api/websites/${encodedWebsiteId}/assets?sectionId=${encodedSectionId}`,
-        );
-
-        const result = await response.json();
-
-        if (!response.ok) {
-          throw new Error(
-            result.message || "The uploaded photos could not be retrieved.",
-          );
-        }
-
-        if (!cancelled) {
-          setAssets(
-            (result.assets ?? []).map((asset) => ({
-              ...asset,
-              caption: asset.caption ?? "",
-              altText: asset.altText ?? "",
-            })),
-          );
-        }
-      } catch (loadError) {
-        console.error("Asset loading failed:", loadError);
-
-        if (!cancelled) {
-          setError("The uploaded photos could not be loaded.");
-        }
-      } finally {
-        if (!cancelled) {
-          setIsLoading(false);
-        }
-      }
-    }
-
-    if (websiteId && sectionId) {
-      loadAssets();
-    } else {
-      setAssets([]);
-      setIsLoading(false);
-    }
-
-    return () => {
-      cancelled = true;
-    };
-  }, [websiteId, sectionId, encodedWebsiteId, encodedSectionId]);
-
   function handleFieldChange(assetId, field, value) {
-    setAssets((current) =>
+    queryClient.setQueryData(queryKey, (current = []) =>
       current.map((asset) =>
         asset.id === assetId ? { ...asset, [field]: value } : asset,
       ),
     );
   }
 
-  async function handleSaveAsset(asset) {
-    setError("");
-    setMessage("");
-    setSavingAssetId(asset.id);
-
-    try {
+  const saveAssetMutation = useMutation({
+    mutationFn: async (asset) => {
       const response = await fetch(getAssetEndpoint(asset.id), {
         method: "PATCH",
         headers: {
@@ -133,177 +112,57 @@ export default function PhotoManager({
         );
       }
 
-      if (result.asset) {
-        setAssets((current) =>
-          current.map((item) =>
-            item.id === asset.id
-              ? {
-                  ...item,
-                  ...result.asset,
-                  caption: result.asset.caption ?? "",
-                  altText: result.asset.altText ?? "",
-                }
-              : item,
-          ),
-        );
-      }
-
-      setMessage("Photo details saved successfully.");
-    } catch (saveError) {
-      console.error("Saving photo details failed:", saveError);
-      setError(saveError.message || "The photo details could not be saved.");
-    } finally {
-      setSavingAssetId(null);
-    }
-  }
-
-  async function handleSelectAsset(asset) {
-    if (!isFinalPhotograph || typeof onSelectAsset !== "function") return;
-
-    setError("");
-    setMessage("");
-    setSelectingAssetId(asset.id);
-
-    try {
-      await onSelectAsset(asset.id);
-      setMessage("Final Photograph selection saved successfully.");
-    } catch (selectError) {
-      console.error("Selecting Final Photograph failed:", selectError);
-      setError(
-        selectError.message || "The photograph selection could not be saved.",
+      return result.asset ?? asset;
+    },
+    onSuccess: (updatedAsset, asset) => {
+      queryClient.setQueryData(queryKey, (current = []) =>
+        current.map((item) =>
+          item.id === asset.id
+            ? {
+                ...item,
+                ...updatedAsset,
+                caption: updatedAsset.caption ?? item.caption ?? "",
+                altText: updatedAsset.altText ?? item.altText ?? "",
+              }
+            : item,
+        ),
       );
-    } finally {
-      setSelectingAssetId(null);
-    }
-  }
+      setMessage("Photo details saved successfully.");
+      setLocalError("");
+    },
+    onError: (error) => {
+      setLocalError(error.message || "The photo details could not be saved.");
+    },
+  });
 
-  async function handleUpload(event) {
-    const input = event.target;
-    const files = Array.from(input.files ?? []);
+  const deleteAssetMutation = useMutation({
+    mutationFn: async (asset) => {
+      const response = await fetch(getAssetEndpoint(asset.id), {
+        method: "DELETE",
+      });
 
-    if (files.length === 0) return;
+      const result = await response.json();
 
-    setError("");
-    setMessage("");
-
-    if (!allowMultiple && files.length > 1) {
-      setError("Please select only one image.");
-      input.value = "";
-      return;
-    }
-
-    if (!allowMultiple && assets.length > 0) {
-      setError("Delete the existing image before uploading another.");
-      input.value = "";
-      return;
-    }
-
-    if (
-      files.some(
-        (file) =>
-          !["image/jpeg", "image/png", "image/webp"].includes(file.type),
-      )
-    ) {
-      setError("Please select JPEG, PNG or WebP images only.");
-      input.value = "";
-      return;
-    }
-
-    if (files.some((file) => file.size === 0 || file.size > 10 * 1024 * 1024)) {
-      setError("Each image must be between 1 byte and 10 MB.");
-      input.value = "";
-      return;
-    }
-
-    setIsUploading(true);
-
-    let uploadedCount = 0;
-    let failedCount = 0;
-    const uploadedAssets = [];
-
-    try {
-      for (const file of files) {
-        const formData = new FormData();
-
-        formData.append("file", file);
-        formData.append("sectionId", sectionId);
-
-        const response = await fetch(
-          `/api/websites/${encodedWebsiteId}/assets`,
-          {
-            method: "POST",
-            body: formData,
-          },
-        );
-
-        const result = await response.json();
-
-        if (!response.ok) {
-          failedCount += 1;
-          setError(
-            result.message || "One or more photos could not be uploaded.",
-          );
-          continue;
-        }
-
-        if (result.asset) {
-          uploadedAssets.push({
-            ...result.asset,
-            caption: result.asset.caption ?? "",
-            altText: result.asset.altText ?? "",
-          });
-
-          uploadedCount += 1;
-        }
+      if (!response.ok) {
+        throw new Error(result.message || "The photo could not be deleted.");
       }
 
-      if (uploadedAssets.length > 0) {
-        setAssets((current) => [...current, ...uploadedAssets]);
-      }
+      return asset.id;
+    },
+    onSuccess: (deletedId) => {
+      queryClient.setQueryData(queryKey, (current = []) =>
+        current.filter((item) => item.id !== deletedId),
+      );
+      setMessage("Photo deleted successfully.");
+      setLocalError("");
+    },
+    onError: (error) => {
+      setLocalError(error.message || "The photo could not be deleted.");
+    },
+  });
 
-      if (uploadedCount > 0 && failedCount === 0) {
-        setMessage(
-          `${uploadedCount} ${uploadedCount === 1 ? "photo" : "photos"} uploaded successfully.`,
-        );
-        setError("");
-      } else if (uploadedCount > 0) {
-        setMessage(`${uploadedCount} photo(s) uploaded. Some uploads failed.`);
-      } else if (failedCount === 0) {
-        setError("No photos were uploaded.");
-      }
-    } catch (uploadError) {
-      console.error("Photo upload failed:", uploadError);
-      setError("A connection error occurred. Please try again.");
-    } finally {
-      setIsUploading(false);
-      input.value = "";
-    }
-  }
-
-  async function handleReplace(asset, event) {
-    const input = event.target;
-    const file = input.files?.[0];
-
-    if (!file) return;
-
-    setError("");
-    setMessage("");
-
-    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-      setError("Choose a JPEG, PNG or WebP image.");
-      input.value = "";
-      return;
-    }
-
-    if (file.size === 0 || file.size > 10 * 1024 * 1024) {
-      setError("The replacement image must be between 1 byte and 10 MB.");
-      input.value = "";
-      return;
-    }
-
-    setReplacingAssetId(asset.id);
-
-    try {
+  const replaceAssetMutation = useMutation({
+    mutationFn: async ({ asset, file }) => {
       const formData = new FormData();
       formData.append("file", file);
 
@@ -318,26 +177,191 @@ export default function PhotoManager({
         throw new Error(result.message || "The photo could not be replaced.");
       }
 
-      setAssets((current) =>
+      return result.asset ?? { ...asset, previewVersion: Date.now() };
+    },
+    onSuccess: (updatedAsset, { asset }) => {
+      queryClient.setQueryData(queryKey, (current = []) =>
         current.map((item) =>
           item.id === asset.id
             ? {
                 ...item,
-                ...result.asset,
-                caption: result.asset?.caption ?? item.caption,
-                altText: result.asset?.altText ?? item.altText,
+                ...updatedAsset,
+                caption: updatedAsset.caption ?? item.caption ?? "",
+                altText: updatedAsset.altText ?? item.altText ?? "",
                 previewVersion: Date.now(),
               }
             : item,
         ),
       );
-
       setMessage(
         "Photo replaced successfully. Its caption and alt text were kept.",
       );
-    } catch (replaceError) {
-      console.error("Replacing photo failed:", replaceError);
-      setError(replaceError.message || "The photo could not be replaced.");
+      setLocalError("");
+    },
+    onError: (error) => {
+      setLocalError(error.message || "The photo could not be replaced.");
+    },
+  });
+
+  async function handleSaveAsset(asset) {
+    setSavingAssetId(asset.id);
+    setLocalError("");
+    setMessage("");
+
+    try {
+      await saveAssetMutation.mutateAsync(asset);
+    } finally {
+      setSavingAssetId(null);
+    }
+  }
+
+  async function handleSelectAsset(asset) {
+    if (!isFinalPhotograph || typeof onSelectAsset !== "function") return;
+
+    setLocalError("");
+    setMessage("");
+    setSelectingAssetId(asset.id);
+
+    try {
+      await onSelectAsset(asset.id);
+      setMessage("Final Photograph selection saved successfully.");
+    } catch (selectError) {
+      console.error("Selecting Final Photograph failed:", selectError);
+      setLocalError(
+        selectError.message || "The photograph selection could not be saved.",
+      );
+    } finally {
+      setSelectingAssetId(null);
+    }
+  }
+
+  async function handleUpload(event) {
+    const input = event.target;
+    const files = Array.from(input.files ?? []);
+
+    if (files.length === 0) return;
+
+    setLocalError("");
+    setMessage("");
+
+    if (!allowMultiple && files.length > 1) {
+      setLocalError("Please select only one image.");
+      input.value = "";
+      return;
+    }
+
+    if (!allowMultiple && assets.length > 0) {
+      setLocalError("Delete the existing image before uploading another.");
+      input.value = "";
+      return;
+    }
+
+    if (
+      files.some(
+        (file) =>
+          !["image/jpeg", "image/png", "image/webp"].includes(file.type),
+      )
+    ) {
+      setLocalError("Please select JPEG, PNG or WebP images only.");
+      input.value = "";
+      return;
+    }
+
+    if (files.some((file) => file.size === 0 || file.size > 10 * 1024 * 1024)) {
+      setLocalError("Each image must be between 1 byte and 10 MB.");
+      input.value = "";
+      return;
+    }
+
+    const uploadResults = [];
+    let uploadedCount = 0;
+    let failedCount = 0;
+
+    for (const file of files) {
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("sectionId", sectionId);
+
+      try {
+        const response = await fetch(
+          `/api/websites/${encodedWebsiteId}/assets`,
+          {
+            method: "POST",
+            body: formData,
+          },
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+          failedCount += 1;
+          setLocalError(
+            result.message || "One or more photos could not be uploaded.",
+          );
+          continue;
+        }
+
+        if (result.asset) {
+          uploadResults.push({
+            ...result.asset,
+            caption: result.asset.caption ?? "",
+            altText: result.asset.altText ?? "",
+          });
+
+          uploadedCount += 1;
+        }
+      } catch (uploadError) {
+        console.error("Photo upload failed:", uploadError);
+        failedCount += 1;
+      }
+    }
+
+    if (uploadResults.length > 0) {
+      queryClient.setQueryData(queryKey, (current = []) => [
+        ...current,
+        ...uploadResults,
+      ]);
+    }
+
+    if (uploadedCount > 0 && failedCount === 0) {
+      setMessage(
+        `${uploadedCount} ${uploadedCount === 1 ? "photo" : "photos"} uploaded successfully.`,
+      );
+      setLocalError("");
+    } else if (uploadedCount > 0) {
+      setMessage(`${uploadedCount} photo(s) uploaded. Some uploads failed.`);
+    } else if (failedCount === 0) {
+      setLocalError("No photos were uploaded.");
+    }
+
+    input.value = "";
+  }
+
+  async function handleReplace(asset, event) {
+    const input = event.target;
+    const file = input.files?.[0];
+
+    if (!file) return;
+
+    setLocalError("");
+    setMessage("");
+
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      setLocalError("Choose a JPEG, PNG or WebP image.");
+      input.value = "";
+      return;
+    }
+
+    if (file.size === 0 || file.size > 10 * 1024 * 1024) {
+      setLocalError("The replacement image must be between 1 byte and 10 MB.");
+      input.value = "";
+      return;
+    }
+
+    setReplacingAssetId(asset.id);
+
+    try {
+      await replaceAssetMutation.mutateAsync({ asset, file });
     } finally {
       setReplacingAssetId(null);
       input.value = "";
@@ -351,29 +375,12 @@ export default function PhotoManager({
 
     if (!confirmed) return;
 
-    setError("");
+    setLocalError("");
     setMessage("");
     setDeletingAssetId(asset.id);
 
     try {
-      const response = await fetch(getAssetEndpoint(asset.id), {
-        method: "DELETE",
-      });
-
-      const result = await response.json();
-
-      if (!response.ok) {
-        throw new Error(result.message || "The photo could not be deleted.");
-      }
-
-      setAssets((current) =>
-        current.filter((item) => item.id !== asset.id),
-      );
-
-      setMessage("Photo deleted successfully.");
-    } catch (deleteError) {
-      console.error("Deleting photo failed:", deleteError);
-      setError(deleteError.message || "The photo could not be deleted.");
+      await deleteAssetMutation.mutateAsync(asset);
     } finally {
       setDeletingAssetId(null);
     }
@@ -402,21 +409,21 @@ export default function PhotoManager({
 
       {showUpload && (
         <PhotoUpload
-          isUploading={isUploading}
-          isLoading={isLoading}
+          isUploading={assetQuery.isFetching}
+          isLoading={assetQuery.isLoading && !assets.length}
           onUpload={handleUpload}
           multiple={allowMultiple}
         />
       )}
 
       <PhotoStatus
-        isLoading={isLoading}
-        isUploading={isUploading}
+        isLoading={assetQuery.isLoading && !assets.length}
+        isUploading={assetQuery.isFetching && !assetQuery.isLoading}
         message={message}
-        error={error}
+        error={localError || assetQuery.error?.message || ""}
       />
 
-      {!isLoading && assets.length === 0 && (
+      {!assetQuery.isLoading && assets.length === 0 && (
         <p>You have not uploaded any photos yet.</p>
       )}
 

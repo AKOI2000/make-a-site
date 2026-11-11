@@ -12,6 +12,24 @@ const MAX_ASSETS_PER_WEBSITE = 30;
 
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
+function getPrivateNoStoreHeaders(extraHeaders = {}) {
+  const headers = new Headers({
+    "Cache-Control":
+      "private, no-store, no-cache, max-age=0, must-revalidate",
+    Pragma: "no-cache",
+    Expires: "0",
+    Vary: "Cookie, Authorization",
+  });
+
+  Object.entries(extraHeaders).forEach(([key, value]) => {
+    if (value !== undefined && value !== null) {
+      headers.set(key, String(value));
+    }
+  });
+
+  return headers;
+}
+
 function getSectionId(value) {
   if (typeof value !== "string") return null;
 
@@ -31,7 +49,7 @@ export async function POST(request, { params }) {
     if (!session?.user?.id) {
       return Response.json(
         { message: "You must sign in first." },
-        { status: 401 },
+        { status: 401, headers: getPrivateNoStoreHeaders() },
       );
     }
 
@@ -48,7 +66,7 @@ export async function POST(request, { params }) {
     if (!website) {
       return Response.json(
         { message: "Website not found." },
-        { status: 404 },
+        { status: 404, headers: getPrivateNoStoreHeaders() },
       );
     }
 
@@ -59,7 +77,7 @@ export async function POST(request, { params }) {
     if (contentLength > MAX_REQUEST_SIZE) {
       return Response.json(
         { message: "The upload request is too large." },
-        { status: 413 },
+        { status: 413, headers: getPrivateNoStoreHeaders() },
       );
     }
 
@@ -70,28 +88,28 @@ export async function POST(request, { params }) {
     if (!sectionId) {
       return Response.json(
         { message: "A valid section ID is required." },
-        { status: 400 },
+        { status: 400, headers: getPrivateNoStoreHeaders() },
       );
     }
 
     if (!file || typeof file === "string") {
       return Response.json(
         { message: "Please select an image." },
-        { status: 400 },
+        { status: 400, headers: getPrivateNoStoreHeaders() },
       );
     }
 
     if (!ALLOWED_TYPES.includes(file.type)) {
       return Response.json(
         { message: "Only JPEG, PNG and WebP images are allowed." },
-        { status: 400 },
+        { status: 400, headers: getPrivateNoStoreHeaders() },
       );
     }
 
     if (file.size === 0 || file.size > MAX_FILE_SIZE) {
       return Response.json(
         { message: "Images must be between 1 byte and 10 MB." },
-        { status: 400 },
+        { status: 400, headers: getPrivateNoStoreHeaders() },
       );
     }
 
@@ -122,7 +140,7 @@ export async function POST(request, { params }) {
     if (assetCount >= MAX_ASSETS_PER_WEBSITE) {
       return Response.json(
         { message: "This website has reached its 30-photo limit." },
-        { status: 400 },
+        { status: 400, headers: getPrivateNoStoreHeaders() },
       );
     }
 
@@ -163,7 +181,7 @@ export async function POST(request, { params }) {
         message: "Image uploaded successfully.",
         asset,
       },
-      { status: 201 },
+      { status: 201, headers: getPrivateNoStoreHeaders() },
     );
   } catch (error) {
     console.error("Image upload failed:", {
@@ -191,7 +209,7 @@ export async function POST(request, { params }) {
 
     return Response.json(
       { message: "The image could not be uploaded." },
-      { status: 500 },
+      { status: 500, headers: getPrivateNoStoreHeaders() },
     );
   }
 }
@@ -203,7 +221,7 @@ export async function GET(request, { params }) {
     if (!session?.user?.id) {
       return Response.json(
         { message: "You must sign in first." },
-        { status: 401 },
+        { status: 401, headers: getPrivateNoStoreHeaders() },
       );
     }
 
@@ -215,7 +233,7 @@ export async function GET(request, { params }) {
     if (!sectionId) {
       return Response.json(
         { message: "A valid section ID is required." },
-        { status: 400 },
+        { status: 400, headers: getPrivateNoStoreHeaders() },
       );
     }
 
@@ -230,7 +248,7 @@ export async function GET(request, { params }) {
     if (!website) {
       return Response.json(
         { message: "Website not found." },
-        { status: 404 },
+        { status: 404, headers: getPrivateNoStoreHeaders() },
       );
     }
 
@@ -255,7 +273,7 @@ export async function GET(request, { params }) {
       },
     });
 
-    return Response.json({ assets });
+    return Response.json({ assets }, { headers: getPrivateNoStoreHeaders() });
   } catch (error) {
     console.error("Asset listing failed:", {
       name: error.name,
@@ -264,7 +282,7 @@ export async function GET(request, { params }) {
 
     return Response.json(
       { message: "The uploaded images could not be retrieved." },
-      { status: 500 },
+      { status: 500, headers: getPrivateNoStoreHeaders() },
     );
   }
 }

@@ -5,11 +5,11 @@
   padding: 3.2rem;
   margin-bottom: 3.2rem;
   border-radius: 1.6rem;
-  background: #f7f0e9;
+  background: var(--color-paper);
 
   &__eyebrow {
     margin: 0 0 1rem;
-    color: #8b6552;
+    color: var(--color-paper-shadow);
     font-size: 1.3rem;
     font-weight: 600;
     text-transform: uppercase;
@@ -25,7 +25,7 @@
   }
 
   &__description {
-    max-width: 55rem;
+    max-width: 60rem;
     margin: 1.4rem 0 2.4rem;
     color: #57534e;
     font-size: 1.6rem;
