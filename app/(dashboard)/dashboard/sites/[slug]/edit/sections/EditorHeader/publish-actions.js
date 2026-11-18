@@ -4,6 +4,7 @@
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/app/lib/auth-sessions";
 import { getTemplateById } from "@/lib/templates/registry";
+import { revalidatePath } from "next/cache";
 
 export async function publishWebsite(websiteId) {
   const session = await getSession();
@@ -24,6 +25,7 @@ export async function publishWebsite(websiteId) {
     },
     select: {
       id: true,
+      slug: true,
       templateId: true,
       status: true,
     },
@@ -40,6 +42,7 @@ export async function publishWebsite(websiteId) {
   }
 
   if (website.status === "PUBLISHED") {
+    revalidatePath(`/${website.slug}`);
     return { success: true, alreadyPublished: true };
   }
 
@@ -52,6 +55,8 @@ export async function publishWebsite(websiteId) {
       publishedAt: new Date(),
     },
   });
+
+  revalidatePath(`/${website.slug}`);
 
   return { success: true };
 }

@@ -20,6 +20,8 @@ import PhotoManager from "./PhotoManager";
 
 import "./SectionControls.scss";
 
+const MAX_EDITOR_TEXT_LENGTH = 800;
+
 function getObject(value) {
   return value && typeof value === "object" && !Array.isArray(value)
     ? value
@@ -134,8 +136,8 @@ export default function SectionControls({
   function handleIntroductionBlur() {
     const message = introMessage.trim();
 
-    if (!message || message.length > 2000) {
-      setSaveError("The introduction must contain 1 to 2,000 characters.");
+    if (!message || message.length > MAX_EDITOR_TEXT_LENGTH) {
+      setSaveError("The introduction must contain 1 to 800 characters.");
       setSaveStatus("");
       return;
     }
@@ -149,10 +151,13 @@ export default function SectionControls({
 
     if (
       paragraphs.length !== 2 ||
-      paragraphs.some((paragraph) => !paragraph || paragraph.length > 2000)
+      paragraphs.some(
+        (paragraph) =>
+          !paragraph || paragraph.length > MAX_EDITOR_TEXT_LENGTH,
+      )
     ) {
       setSaveError(
-        "Both birthday letter paragraphs must contain 1 to 2,000 characters.",
+        "Both birthday letter paragraphs must contain 1 to 800 characters.",
       );
       setSaveStatus("");
       return;
@@ -332,7 +337,7 @@ export default function SectionControls({
         onBlur={handleIntroductionBlur}
         multiline
         rows={6}
-        maxLength={2000}
+        maxLength={MAX_EDITOR_TEXT_LENGTH}
         placeholder="Write your introduction..."
         disabled={isPending}
       />
@@ -351,7 +356,7 @@ export default function SectionControls({
             id={`letter-paragraph-${index + 1}`}
             label={`Paragraph ${index + 1}`}
             value={paragraph}
-            maxLength={2000}
+            maxLength={MAX_EDITOR_TEXT_LENGTH}
             rows={5}
             multiline
             disabled={isPending}

@@ -2,15 +2,15 @@
 @use "./variables" as *;
 
 @mixin respond($breakpoint) {
-    $size: map-get($breakpoints, $breakpoint);
-  
-    @if $size {
-      @media (max-width: $size) {
-        @content;
-      }
-    } @else {
-      @warn "⚠️ Breakpoint '#{$breakpoint}' not found in \$breakpoints map.";
+  $size: map-get($breakpoints, $breakpoint);
+
+  @if $size {
+    @media (max-width: $size) {
+      @content;
     }
+  } @else {
+    @warn "⚠️ Breakpoint '#{$breakpoint}' not found in \$breakpoints map.";
+  }
 }
 
 @mixin lgrespond($breakpoint) {
@@ -22,5 +22,81 @@
     }
   } @else {
     @warn "⚠️ Breakpoint '#{$breakpoint}' not found in \$breakpoints map.";
+  }
+}
+
+@mixin btn-primary {
+  border: 1px solid var(--color-home-fg);
+  background-color: transparent;
+  color: var(--color-home-fg);
+  padding: 0.35rem 0.4rem 0.35rem 1.8rem;
+  border-radius: 2rem;
+  width: max-content;
+  display: inline-flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1.2rem;
+  transition: all 0.3s ease-in-out;
+  font-size: 1.4rem;
+  font-weight: 500;
+
+  span {
+    background: var(--color-home-fg);
+    color: var(--color-home-bg);
+    fill: var(--color-home-bg);
+    padding: 1rem;
+    border-radius: 999px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transform: rotate(-45deg);
+    transition: all 0.3s ease-in-out;
+  }
+
+  &:hover {
+    gap: 1.5rem;
+    filter: brightness(0.9);
+
+    span {
+      transform: rotate(0);
+    }
+  }
+}
+
+@mixin btn-secondary {
+  border: 1px solid var(--color-home-fg);
+  background-color: var(--color-home-fg);
+  color: var(--color-home-bg);
+  padding: 0.35rem 0.4rem 0.35rem 1.8rem;
+  border-radius: 2rem;
+  width: max-content;
+  display: inline-flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1.2rem;
+  transition: all 0.3s ease-in-out;
+  font-size: 1.4rem;
+  font-weight: 500;
+
+  span {
+    background: var(--color-home-bg);
+    color: var(--color-home-fg);
+    fill: var(--color-home-fg);
+    padding: 1rem;
+    border-radius: 999px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transform: rotate(-45deg);
+    transition: all 0.3s ease-in-out;
+  }
+
+  &:hover {
+    gap: 1.5rem;
+    filter: brightness(0.9);
+
+    span {
+      transform: rotate(0);
+    }
   }
 }

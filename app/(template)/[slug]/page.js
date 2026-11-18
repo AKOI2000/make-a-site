@@ -1,26 +1,14 @@
 
 import { notFound } from "next/navigation";
-import {
-  getPublishedWebsiteBySlug,
-  getPublishedWebsiteSlugs,
-} from "@/lib/data/websites";
+import { getPublishedWebsiteBySlug } from "@/lib/data/websites";
 import { getTemplateById } from "@/lib/templates/registry";
 import BirthdayClassic from "@/app/_template/birthday-classic/BirthdayClassic";
 
 // Refresh a published website's cached page at most every 60 seconds.
 export const revalidate = 60;
 
-// Generate pages for published websites during the build.
-export async function generateStaticParams() {
-  const websites = await getPublishedWebsiteSlugs();
-
-  return websites.map((website) => ({
-    slug: website.slug,
-  }));
-}
-
-// Allow published websites created after deployment to be generated
-// when someone visits their URL for the first time.
+// Generate user-created pages on demand instead of snapshotting database
+// slugs during deployment. Publishing invalidates the page cache below.
 export const dynamicParams = true;
 
 export async function generateMetadata({ params }) {

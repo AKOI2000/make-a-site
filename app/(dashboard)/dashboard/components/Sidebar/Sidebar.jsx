@@ -10,13 +10,16 @@ import { logout } from "./actions";
 const navigation = [
   {
     label: "Overview",
-    href: "/dashboard",  },
+    href: "/dashboard",
+  },
   {
     label: "My websites",
-    href: "/dashboard/sites",  },
-  {
-    label: "Account",
-    href: "/dashboard/account",  },
+    href: "/dashboard/sites",
+  },
+  // {
+  //   label: "Account",
+  //   href: "/dashboard/account",
+  // },
 ];
 
 export default function Sidebar() {

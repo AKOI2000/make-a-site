@@ -4,6 +4,8 @@
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/app/lib/auth-sessions";
 
+const MAX_EDITOR_TEXT_LENGTH = 800;
+
 export async function saveIntroduction(websiteId, message) {
   const session = await getSession();
   const userId = session?.user?.id;
@@ -18,9 +20,9 @@ export async function saveIntroduction(websiteId, message) {
 
   const trimmedMessage = message.trim();
 
-  if (!trimmedMessage || trimmedMessage.length > 2000) {
+  if (!trimmedMessage || trimmedMessage.length > MAX_EDITOR_TEXT_LENGTH) {
     throw new Error(
-      "The introduction must contain between 1 and 2,000 characters."
+      "The introduction must contain between 1 and 800 characters."
     );
   }
 
@@ -106,9 +108,12 @@ export async function saveEnvelope(websiteId, submittedEnvelope) {
 
       const trimmedParagraph = paragraph.trim();
 
-      if (!trimmedParagraph || trimmedParagraph.length > 2000) {
+      if (
+        !trimmedParagraph ||
+        trimmedParagraph.length > MAX_EDITOR_TEXT_LENGTH
+      ) {
         throw new Error(
-          "Each birthday letter paragraph must contain between 1 and 2,000 characters."
+          "Each birthday letter paragraph must contain between 1 and 800 characters."
         );
       }
 

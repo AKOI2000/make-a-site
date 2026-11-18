@@ -1,24 +1,33 @@
 import Link from "next/link";
 import "./closing.scss";
+import { FaArrowRight } from "react-icons/fa";
 
 export default function Closing() {
   return (
-    <section className="landing__section landing__section--tint landing__stack">
-      <span className="landing__eyebrow">For the people who matter</span>
+    <section className="section-closing">
+      {/* <span className="landing__eyebrow">For the people who matter</span> */}
 
-      <h2 className="landing__title">
-        Give them something
-        <br />
-        that feels like <span>you.</span>
-      </h2>
+      <div className="text-box">
+        <h2 className="section-closing__title">
+          Make something <br /> they'll want to come back to.
+        </h2>
 
-      <p className="landing__lead">
-        Some moments deserve their own little corner of the internet.
-      </p>
+        <p className="section-closing__paragraph">
+          Long after the birthday celebrations are over, your words will still
+          be there. Your photographs, your memories, your little corner of the
+          internet made just for them.
+        </p>
 
-      <Link href="/signin" className="landing__button">
-        Create your gift <span>↗</span>
-      </Link>
+        <p className="section-closing__paragraph">
+          Start creating something worth keeping.
+        </p>
+        <Link href="/signin" className="section-closing__cta">
+          Create your gift{" "}
+          <span>
+            <FaArrowRight />
+          </span>
+        </Link>
+      </div>
     </section>
   );
 }

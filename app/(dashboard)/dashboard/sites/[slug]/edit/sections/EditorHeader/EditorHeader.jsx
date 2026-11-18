@@ -58,13 +58,15 @@ export default function EditorHeader({ website }) {
         <button
           type="button"
           className="editor-header__publish-button"
-          disabled={isPublished || isPending}
+          disabled={isPending}
           onClick={handlePublish}
         >
           {isPending
-            ? "Publishing..."
+            ? isPublished
+              ? "Refreshing..."
+              : "Publishing..."
             : isPublished
-              ? "Published"
+              ? "Refresh live page"
               : "Publish"}
         </button>
 

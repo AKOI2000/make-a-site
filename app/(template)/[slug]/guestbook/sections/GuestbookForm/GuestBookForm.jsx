@@ -59,7 +59,7 @@ export default function GuestbookForm({ slug, initialWishCount = 0 }) {
       setPhoto(null);
       form.reset();
 
-      setSuccess("Your birthday wish has been submitted. Thank you!");
+      setSuccess("Your message has been submitted. Thank you!");
     } catch (error) {
       setError(
         error.message || "Something went wrong. Please try again."
@@ -105,7 +105,7 @@ export default function GuestbookForm({ slug, initialWishCount = 0 }) {
         </div>
 
         <div className="public-guestbook__field">
-          <label htmlFor="message">Your birthday wish</label>
+          <label htmlFor="message">Your message</label>
           <textarea
             id="message"
             name="message"
@@ -153,7 +153,7 @@ export default function GuestbookForm({ slug, initialWishCount = 0 }) {
           disabled={isSubmitting}
           className="public-guestbook__submit"
         >
-          {isSubmitting ? "Submitting..." : "Send birthday wish"}
+          {isSubmitting ? "Submitting..." : "Send message"}
         </button>
       </form>
     </section>

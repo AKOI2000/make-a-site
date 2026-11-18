@@ -1,23 +1,28 @@
 @use "../../../../styles/mixin" as *;
+@use "../../../../styles/variables" as *;
 
 .landing__intro {
-  padding-block: clamp(8rem, 12vw, 16rem) clamp(6rem, 8vw, 10rem);
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2.4rem;
-  text-align: center;
-  .landing__title {
-    max-width: 100rem;
-    font-size: clamp(3.6rem, 6vw, 7.6rem);
-    line-height: 1.02;
-  }
-  .landing__lead { max-width: 66rem; }
-}
+  justify-content: flex-end;
+  gap: 3rem;
+  padding: 8rem 3rem;
 
-@include respond(mds) {
-  .landing__intro {
-    padding-block: 7rem 6rem;
-    .landing__title br { display: none; }
+  @include respond (md) {
+    flex-direction: column;
+    padding: 8rem 2rem;
+    
+  }
+
+  &-text{
+    flex-basis: 73%;
+    font-size: 3rem;
+    gap: .8rem;
+    font-weight: 400;
+    color: var(--color-black-deep);
+
+    @include respond (lg){
+      flex-basis: 85%; 
+
+    }
   }
 }

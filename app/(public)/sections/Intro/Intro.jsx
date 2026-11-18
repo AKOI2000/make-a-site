@@ -1,17 +1,17 @@
+import WordAnimation from "@/app/components/WordAnimation/WordAnimation";
 import "./intro.scss";
 
 export default function Intro() {
   return (
-    <section className="landing__section landing__intro">
-      <span className="landing__eyebrow">Not just another gift</span>
-      <h2 className="landing__title">
-        The best gifts tell a story.
-        <br />
-        <span>Make yours unforgettable.</span>
-      </h2>
-      <p className="landing__lead">
-        Create a personal website filled with the photos, memories and words that mean the most to someone you love.
-      </p>
+    <section className="landing__intro">
+      <div className="landing__intro-text">
+        <WordAnimation
+          value={`
+A birthday is a chance to celebrate someone, but the things that make it special often go beyond the day itself.
+The photographs, the little moments, the words you've always wanted to say. Make-A-Site brings them together in one personal experience, created for them to enjoy on their birthday and return to whenever they want.`}
+          small={true}
+        />
+      </div>
     </section>
   );
 }

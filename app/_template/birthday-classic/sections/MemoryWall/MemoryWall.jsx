@@ -30,7 +30,7 @@ function HorizontalScrollCarousel({ memories, isPreview }) {
   });
 
   const x = useTransform(scrollYProgress, [0.01, 1], ["1%", "-101%"]);
-  const containerHeight = `${memories.length * 100}vh`;
+  const containerHeight = memories.length == 1 ? "130vh" : `${memories.length * 100}vh`;
 
   return (
     <section

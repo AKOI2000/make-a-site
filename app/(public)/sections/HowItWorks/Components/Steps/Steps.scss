@@ -1,0 +1,25 @@
+@use "../../../../../../styles/mixin" as *;
+@use "../../../../../../styles/variables" as *;
+
+.steps {
+  width: 100%;
+  margin-top: 2rem;
+
+  &__grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
+    min-height: 52rem;
+    overflow: hidden;
+    // border-radius: 1rem;
+    background: #242321;
+
+    @include respond(md) {
+      margin-top: 1rem;
+    }
+
+    @include respond(mds) {
+      grid-template-columns: 1fr;
+    }
+  }
+}

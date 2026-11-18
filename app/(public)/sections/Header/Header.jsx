@@ -1,19 +1,22 @@
 import Link from "next/link";
+import { FaArrowRight } from "react-icons/fa";
 import "./header.scss";
 
 export default function Header() {
   return (
-    <header className="landing__header">
-      <Link href="/" className="landing__logo" aria-label="Make-A-Site home">
-        Make-A-Site<span>.</span>
-      </Link>
-      <nav className="landing__nav" aria-label="Main navigation">
-        <Link href="#features">What you can make</Link>
-        <Link href="#how-it-works">How it works</Link>
-      </nav>
-      <Link href="/signin" className="landing__nav-cta">
-        Get started <span aria-hidden="true">↗</span>
-      </Link>
-    </header>
+    <nav className="landing__header">
+      <div className="landing__header-inner">
+        <Link href="/" className="landing__logo" aria-label="Make-A-Site home">
+          Make-A-Site<span>.</span>
+        </Link>
+
+        <Link href="/signin" className="landing__nav-cta">
+          Get started{" "}
+          <span>
+            <FaArrowRight />
+          </span>
+        </Link>
+      </div>
+    </nav>
   );
 }

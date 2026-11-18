@@ -1,14 +1,19 @@
-
 import Image from "next/image";
 import Link from "next/link";
 import { getTemplateById } from "@/lib/templates/registry";
 import birthdayClassicSections from "@/app/_template/birthday-classic/sections";
 import SectionControls from "./SectionControls";
+import GuestbookLink from "./components/GuestbookLink";
 import "./EditorWorkspace.scss";
 
 export default function EditorWorkspace({ website }) {
   const template = getTemplateById(website.templateId);
   const previewHref = `/dashboard/sites/${website.slug}/preview`;
+  const siteUrl = `/${encodeURIComponent(website.slug)}`;
+  const guestbookPath = `/${encodeURIComponent(website.slug)}/guestbook`;
+  const guestbookUrl = process.env.NEXT_PUBLIC_SITE_URL
+    ? `${process.env.NEXT_PUBLIC_SITE_URL.replace(/\/$/, "")}${guestbookPath}`
+    : guestbookPath;
 
   const sections =
     Array.isArray(website.sections) && website.sections.length > 0
@@ -19,6 +24,10 @@ export default function EditorWorkspace({ website }) {
 
   return (
     <main className="editor-workspace">
+      {website.status === "PUBLISHED" && (
+        <GuestbookLink href={guestbookPath} url={guestbookUrl} />
+      )}
+
       <aside className="editor-workspace__panel">
         <div className="editor-workspace__panel-header">
           <span className="editor-workspace__eyebrow">YOUR WEBSITE</span>
@@ -78,13 +87,24 @@ export default function EditorWorkspace({ website }) {
 
             <p>{template?.description ?? "Your selected website template."}</p>
 
-            <Link
-              href={previewHref}
-              className="editor-workspace__preview-link"
-              target="_blank"
-            >
-              Open full preview
-            </Link>
+            <div className="editor-workspace__preview-actions">
+              <Link
+                href={previewHref}
+                className="editor-workspace__preview-link editor-workspace__preview-link--secondary"
+                target="_blank"
+              >
+                Open full preview
+              </Link>
+              {website.status === "PUBLISHED" && (
+                <Link
+                  href={siteUrl}
+                  className="editor-workspace__preview-link"
+                  target="_blank"
+                >
+                  Open site
+                </Link>
+              )}
+            </div>
           </div>
         </div>
       </section>

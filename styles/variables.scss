@@ -11,7 +11,7 @@ $breakpoints: (
   lg1: 1025px,
   xl: 1280px,
   xxl: 1440px,
-  xxxl: 2000px
+  xxxl: 2000px,
 );
 
 :root {
@@ -19,6 +19,7 @@ $breakpoints: (
   --color-black-light: #1c1c1c; // placeholder tone — swap to taste later
   --color-black: #0a0a0a;
   --color-black-deep: #060606;
+   
   --color-paper: #f2ede2;
   --color-paper-warm: #e9e2d2;
   --color-paper-shadow: #8a8272;
@@ -26,6 +27,11 @@ $breakpoints: (
   --color-ink: #d8d3c6;
   --color-line: rgba(247, 245, 240, 0.14);
   --color-line-soft: rgba(247, 245, 240, 0.08);
+  --color-home-bg: #530630;
+  --color-home-fg: #fa91c9;
+
+  --color-home-green: #094e3c;
+  --color-home-lemon: #b2fe30;
 
   // ---- Spacing ----
   --gutter: clamp(1.25rem, 5vw, 4rem);

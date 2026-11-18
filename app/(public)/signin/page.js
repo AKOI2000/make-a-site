@@ -18,7 +18,7 @@ export default function SignInPage() {
         <div className="signin__body">
           <span className="signin__eyebrow">A little something special</span>
 
-          <h1>Make something they’ll never forget.</h1>
+          <h1>Make something <br /> they’ll never forget.</h1>
 
           <p className="signin__description">
             Create a personalised website for someone special and turn your

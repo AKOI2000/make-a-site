@@ -1,16 +1,53 @@
 @use "../../../../styles/mixin" as *;
+@use "../../../../styles/variables" as *;
 
-.landing__section--tint {
-  background: var(--tint);
-  border-top: 1px solid var(--line);
-}
-
-.landing__section--tint.landing__stack {
+.section-closing {
+  padding: 12rem 4rem;
+  display: flex;
+  justify-content: center;
   align-items: center;
   text-align: center;
-  .landing__lead { max-width: 58rem; }
-}
 
-@include respond(mds) {
-  .landing__section--tint .landing__title br { display: none; }
+  @include respond (mds) {
+    padding: 12rem 2rem;
+  }
+
+  .text-box{
+    margin: auto;
+    max-width: 80rem
+
+  }
+
+  &__title{
+    font-size: 5rem;
+    font-weight: 600;
+    margin-bottom: 1rem;
+    letter-spacing: -0.07em;
+
+    @include respond (mds) {
+        font-size: 4.5rem;
+    }
+  }
+
+  &__paragraph{
+    font-weight: 300;
+    // font-size: 1.8rem;
+    margin-bottom: 1.5rem;
+    
+    &:not(:first-of-type) {
+        margin-bottom: 3rem;
+
+    }
+  }
+
+  &__cta {
+    @include btn-secondary;
+    background-color: var(--color-home-bg);
+    color: var(--color-home-fg);
+
+    span{
+        background-color: var(--color-home-fg);
+        color: var(--color-home-bg);
+    }
+  }
 }

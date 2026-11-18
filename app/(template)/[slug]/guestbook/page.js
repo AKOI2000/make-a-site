@@ -9,15 +9,15 @@ export async function generateMetadata({ params }) {
   const { slug } = await params;
   const website = await getPublishedWebsiteBySlug(slug);
 
-  if (!website || website.templateId !== "birthday-classic") {
+  if (!website) {
     return {
       title: "Guestbook",
-      description: "Leave a message for a special birthday celebration.",
+      description: "Leave a message for a special celebration.",
     };
   }
 
-  const title = `${website.title || "Birthday"} Guestbook`;
-  const description = `Leave a heartfelt message for ${website.title || "this special birthday"}.`;
+  const title = `${website.title || "Website"} Guestbook`;
+  const description = `Leave a heartfelt message for ${website.title || "this special celebration"}.`;
 
   return {
     title,
@@ -54,7 +54,7 @@ export default async function GuestbookPage({ params }) {
 
   const website = await getPublishedWebsiteBySlug(slug);
 
-  if (!website || website.templateId !== "birthday-classic") {
+  if (!website) {
     notFound();
   }
 
@@ -64,16 +64,11 @@ export default async function GuestbookPage({ params }) {
   return (
     <main className="public-guestbook">
       <header className="public-guestbook__header">
-        <p className="public-guestbook__eyebrow">
-          A LITTLE SOMETHING SPECIAL
-        </p>
+        <p className="public-guestbook__eyebrow">A LITTLE SOMETHING SPECIAL</p>
 
-        <h1>Birthday Guestbook</h1>
+        <h1>Guestbook</h1>
 
-        <p>
-          Leave a heartfelt message and help make this birthday even more
-          memorable.
-        </p>
+        <p>Leave a heartfelt message and help make this celebration memorable.</p>
       </header>
 
       {isFull ? (
@@ -90,7 +85,7 @@ export default async function GuestbookPage({ params }) {
 
       <footer className="public-guestbook__footer">
         <Link href={`/${encodeURIComponent(slug)}`}>
-          Return to the birthday website
+          Return to the website
         </Link>
       </footer>
     </main>
