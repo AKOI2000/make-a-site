@@ -12,13 +12,14 @@ export default function GuestbookForm({ slug, initialWishCount = 0 }) {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isClosed, setIsClosed] = useState(false);
 
   const isFull = wishCount >= 20;
 
   async function handleSubmit(event) {
     event.preventDefault();
 
-    if (isSubmitting || isFull) return;
+    if (isSubmitting || isFull || isClosed) return;
 
     const form = event.currentTarget;
 
@@ -40,6 +41,12 @@ export default function GuestbookForm({ slug, initialWishCount = 0 }) {
       const result = await response.json();
 
       if (!response.ok) {
+        // The owner closed the guestbook after this page was loaded.
+        if (response.status === 403) {
+          setIsClosed(true);
+          return;
+        }
+
         if (
           response.status === 409 &&
           /full|20 wishes/i.test(result.message ?? "")
@@ -67,6 +74,18 @@ export default function GuestbookForm({ slug, initialWishCount = 0 }) {
     } finally {
       setIsSubmitting(false);
     }
+  }
+
+  if (isClosed) {
+    return (
+      <section className="public-guestbook__notice" aria-live="polite">
+        <h2>The guestbook is closed</h2>
+        <p>
+          This guestbook isn&apos;t accepting new wishes right now. Thank you
+          for wanting to share a message.
+        </p>
+      </section>
+    );
   }
 
   if (isFull) {

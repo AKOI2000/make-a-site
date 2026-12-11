@@ -1,8 +1,12 @@
-
 import { notFound } from "next/navigation";
 import { getPublishedWebsiteBySlug } from "@/lib/data/websites";
 import { getTemplateById } from "@/lib/templates/registry";
-import BirthdayClassic from "@/app/_template/birthday-classic/BirthdayClassic";
+import { hasTemplateComponent, renderTemplate } from "@/lib/templates/components";
+import {
+  buildShareMetadata,
+  getTemplateShareImage,
+  toMetaDescription,
+} from "@/lib/site";
 
 // Refresh a published website's cached page at most every 60 seconds.
 export const revalidate = 60;
@@ -15,47 +19,44 @@ export async function generateMetadata({ params }) {
   const { slug } = await params;
   const website = await getPublishedWebsiteBySlug(slug);
 
-  if (!website || website.templateId !== "birthday-classic") {
+  const template = website ? getTemplateById(website.templateId) : null;
+
+  // Missing sites render the not-found page with a 200 status, because the
+  // page streams behind loading.jsx; Next.js adds noindex to that page.
+  if (!website || !template) {
     return {
-      title: "Birthday Website",
-      description: "A special birthday website with photos and memories.",
+      title: "Gift Website",
+      description: "A personal gift website made with love.",
+      robots: { index: false, follow: false },
     };
   }
 
-  const title = website.title || "Birthday Website";
-  const description =
+  const title = website.title || "A Gift Website";
+  const description = toMetaDescription(
     website.content?.intro?.message ||
-    `A personal birthday website for ${title}.`;
-
-  const websiteUrl = `/${encodeURIComponent(slug)}`;
+      `A personal gift website made for ${website.content?.recipientName || "someone special"}.`,
+  );
+  const path = `/${encodeURIComponent(slug)}`;
 
   return {
     title,
     description,
     alternates: {
-      canonical: websiteUrl,
+      canonical: path,
     },
-    openGraph: {
+    // Gift websites contain personal names, messages and photos, so keep
+    // them out of search results. Link previews still work: sharing apps
+    // read Open Graph tags regardless of robots settings.
+    robots: {
+      index: false,
+      follow: false,
+    },
+    ...buildShareMetadata({
       title,
       description,
-      url: websiteUrl,
-      siteName: "Make-A-Site",
-      type: "website",
-      images: [
-        {
-          url: "/birthday-classic-preview.png",
-          width: 1200,
-          height: 630,
-          alt: `${title} preview image`,
-        },
-      ],
-    },
-    twitter: {
-      card: "summary_large_image",
-      title,
-      description,
-      images: ["/birthday-classic-preview.png"],
-    },
+      path,
+      image: getTemplateShareImage(template, `${title} preview image`),
+    }),
   };
 }
 
@@ -66,9 +67,8 @@ export default async function Page({ params }) {
 
   if (!website) notFound();
 
-  const template = getTemplateById(website.templateId);
 
-  if (!template || website.templateId !== "birthday-classic") {
+  if (!hasTemplateComponent(website.templateId)) {
     notFound();
   }
 
@@ -110,16 +110,18 @@ export default async function Page({ params }) {
         status: website.guestbook.status,
         wishCount: website.guestbook.wishCount,
         roundNumber: website.guestbook.roundNumber,
-        guestbookEmail: website.guestbookEmail,
-        wishes: website.guestbook.wishes.map((wish) => ({
-          id: wish.id,
-          guestName: wish.guestName,
-          message: wish.message,
-          createdAt: wish.createdAt.toISOString(),
-          photoUrl: wish.photoKey
-            ? `/api/public/websites/${encodeURIComponent(website.slug)}/guestbook/photos/${encodeURIComponent(wish.id)}`
-            : null,
-        })),
+        // Only the current round is shown; earlier rounds stay archived.
+        wishes: website.guestbook.wishes
+          .filter((wish) => wish.roundNumber === website.guestbook.roundNumber)
+          .map((wish) => ({
+            id: wish.id,
+            guestName: wish.guestName,
+            message: wish.message,
+            createdAt: wish.createdAt.toISOString(),
+            photoUrl: wish.photoKey
+              ? `/api/public/websites/${encodeURIComponent(website.slug)}/guestbook/photos/${encodeURIComponent(wish.id)}`
+              : null,
+          })),
       }
     : null;
 
@@ -132,7 +134,10 @@ export default async function Page({ params }) {
 
   return (
     <main>
-      <BirthdayClassic content={content} sections={website.sections} />
+      {renderTemplate(website.templateId, {
+        content,
+        sections: website.sections,
+      })}
     </main>
   );
 }

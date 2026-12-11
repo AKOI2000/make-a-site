@@ -1,7 +1,15 @@
+import { redirect } from "next/navigation";
+import { getSession } from "@/app/lib/auth-sessions";
 import CreateWebsiteForm from "./sections/createWebsiteForm/CreateWorkForm";
 import "./createpage.scss"
 
-export default function CreateWebsitePage() {
+export default async function CreateWebsitePage() {
+  const session = await getSession();
+
+  if (!session?.user?.id) {
+    redirect("/signin");
+  }
+
   return (
     <div className="create-page">
       <header className="create-page__header">

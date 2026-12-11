@@ -1,9 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import { getTemplateById } from "@/lib/templates/registry";
-import birthdayClassicSections from "@/app/_template/birthday-classic/sections";
 import SectionControls from "./SectionControls";
 import GuestbookLink from "./components/GuestbookLink";
+import DeleteWebsiteButton from "./components/DeleteWebsiteButton";
 import "./EditorWorkspace.scss";
 
 export default function EditorWorkspace({ website }) {
@@ -18,9 +18,7 @@ export default function EditorWorkspace({ website }) {
   const sections =
     Array.isArray(website.sections) && website.sections.length > 0
       ? website.sections
-      : website.templateId === "birthday-classic"
-        ? birthdayClassicSections
-        : [];
+      : (template?.defaultSections ?? []);
 
   return (
     <main className="editor-workspace">
@@ -44,6 +42,7 @@ export default function EditorWorkspace({ website }) {
           initialSections={sections}
           initialContent={website.content}
           initialGuestbookEmail={website.guestbookEmail ?? ""}
+          initialGuestbook={website.guestbook}
         />
       </aside>
 
@@ -104,6 +103,11 @@ export default function EditorWorkspace({ website }) {
                   Open site
                 </Link>
               )}
+              <DeleteWebsiteButton
+                website={{ id: website.id, title: website.title }}
+                className="editor-workspace__preview-link editor-workspace__preview-link--danger"
+              />
+
             </div>
           </div>
         </div>

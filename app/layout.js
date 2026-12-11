@@ -1,48 +1,64 @@
-import { Suspense } from "react";
 import LenisProvider from "@/app/_context/LenisProvider";
 import QueryProvider from "@/app/_providers/QueryProvider";
 import "@/styles/globals.scss";
 import { jakarta } from "@/app/fonts";
+import {
+  SITE_DESCRIPTION,
+  SITE_NAME,
+  SITE_URL,
+  buildShareMetadata,
+} from "@/lib/site";
+
+const DEFAULT_TITLE = `${SITE_NAME} | Personal Gift Websites`;
 
 export const metadata = {
-  metadataBase: new URL("https://make-a-site.app"),
+  // Relative image and page URLs in metadata resolve against this.
+  metadataBase: new URL(SITE_URL),
+  applicationName: SITE_NAME,
+  authors: [{ name: SITE_NAME }],
+  creator: SITE_NAME,
+  publisher: SITE_NAME,
+  category: "Personalised gifts",
+  keywords: [
+    "personalised birthday website",
+    "digital birthday gift",
+    "birthday memories",
+    "online birthday guestbook",
+  ],
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
   title: {
-    default: "Make-A-Site | Personal Gift Websites",
-    template: "%s | Make-A-Site",
+    default: DEFAULT_TITLE,
+    // Page titles get " | Make-A-Site" appended, so pages should not
+    // include the site name themselves.
+    template: `%s | ${SITE_NAME}`,
   },
-  description:
-    "Create beautiful, heartfelt gift websites filled with photos, memories and messages for the people you love.",
-  openGraph: {
-    siteName: "Make-A-Site",
-    type: "website",
-    locale: "en_GB",
-    images: [
-      {
-        url: "/birthday-classic-preview.png",
-        width: 1200,
-        height: 630,
-        alt: "Make-A-Site preview image",
-      },
-    ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Make-A-Site | Personal Gift Websites",
-    description:
-      "Create beautiful, heartfelt gift websites filled with photos, memories and messages for the people you love.",
-    images: ["/birthday-classic-preview.png"],
-  },
+  description: SITE_DESCRIPTION,
+  // Fallback share tags. The public pages use app/(public)/opengraph-image.png
+  // and gift websites use their template's previewImage.
+  ...buildShareMetadata({
+    title: DEFAULT_TITLE,
+    description: SITE_DESCRIPTION,
+    path: "/",
+  }),
 };
 
 export default function RootLayout({ children }) {
   return (
     <html lang="en" className={jakarta.variable}>
       <body>
-        <Suspense fallback={children}>
-          <LenisProvider>
-            <QueryProvider>{children}</QueryProvider>
-          </LenisProvider>
-        </Suspense>
+        <LenisProvider>
+          <QueryProvider>{children}</QueryProvider>
+        </LenisProvider>
       </body>
     </html>
   );

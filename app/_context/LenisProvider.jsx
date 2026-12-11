@@ -28,6 +28,9 @@ export default function LenisProvider({ children }) {
     });
 
     lenisRef.current = instance;
+    // Intentional: expose the external Lenis instance to context once it
+    // has been created in the browser.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setLenis(instance);
 
     // Drive Lenis off Framer Motion's own frame loop instead of a second

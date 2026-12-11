@@ -8,11 +8,6 @@
   "cache": {
     "enabled": true
   },
-  "vars": {
-    "R2_BUCKET_NAME": "make-a-site-assets",
-    "R2_ENDPOINT": "https://957cdfd25cef25927ac1a399ebd3b32f.r2.cloudflarestorage.com",
-    "R2_ACCOUNT_ID": "957cdfd25cef25927ac1a399ebd3b32f"
-  },
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS"
@@ -29,6 +24,17 @@
   "images": {
     "binding": "IMAGES"
   },
+  // Burst protection for public guestbook submissions (per client IP).
+  "ratelimits": [
+    {
+      "name": "GUESTBOOK_RATE_LIMITER",
+      "namespace_id": "1001",
+      "simple": {
+        "limit": 5,
+        "period": 60
+      }
+    }
+  ],
   "r2_buckets": [
     {
       "bucket_name": "make-a-site-cache",

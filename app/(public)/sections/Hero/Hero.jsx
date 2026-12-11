@@ -1,30 +1,12 @@
-import Link from "next/link";
 import Image from "next/image";
 import "./hero.scss";
-import { FaArrowRight } from "react-icons/fa";
+import HeroText from "./HeroText";
 
 export default function Hero() {
   return (
     <section className="landing__hero">
       <div className="landing__hero-inner">
-        <div className="landing__hero-text-box">
-          <h1>Your memories. <br /> A little piece of forever.</h1>
-
-          <div className="landing__hero-text-box-desc">
-            <p>
-              Bring together photographs, personal letters, birthday wishes and
-              memories in one beautifully designed experience. Create it,
-              publish it and give them a link to something truly personal.
-            </p>
-
-            <Link href="/signin" className="landing__hero-cta">
-             Build a site
-              <span>
-                <FaArrowRight />
-              </span>
-            </Link>
-          </div>
-        </div>
+        <HeroText />
       </div>
 
       <div className="landing__hero-visual" aria-hidden="true">

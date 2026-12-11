@@ -44,6 +44,8 @@ next-env.d.ts
 
 # Cloudflare
 .dev.vars
+/.open-next/
+/.wrangler/
 
 # Local environment files
 !.env.example

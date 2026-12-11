@@ -1,39 +1,76 @@
+"use client";
+
 import Link from "next/link";
 import "./footer.scss";
 import Image from "next/image";
 import { FaXTwitter } from "react-icons/fa6";
 import { FaCoffee } from "react-icons/fa";
+import { useRef, useEffect } from "react";
+import fitty from "fitty";
+import FooterWhoText from "./FooterWhoText";
 
 export default function Footer() {
+  const brandRef = useRef(null);
+  const date = new Date();
+  const currentYear = date.getFullYear();
+
+  useEffect(() => {
+    const brandFit = fitty(brandRef.current, {
+      minSize: 55,
+      maxSize: 2000,
+      multiLine: false,
+    });
+
+    if (document.fonts) {
+      document.fonts.ready.then(() => {
+        brandFit.fit();
+      });
+    }
+
+    return () => {
+      brandFit.unsubscribe();
+    };
+  }, []);
+
   return (
     <footer className="landing__footer">
-      <div className="footer">
-        <div className="footer-cta">
-          <div className="footer-cta-who">
+      <div className="landing__footer-inner">
+        <div className="landing__footer-who">
+          <div className="landing__footer-who-img-box">
             <Image
-              src="/alausa.jpg"
-              alt="ALAUSA OLAYINKA ISMAIL"
-              width={200}
-              height={200}
+              src={"/alausa.jpg"}
+              alt="Alausa Olayinka Ismail"
+              height={80}
+              width={80}
             />
-            <div className="footer-cta-who-info">
-              <h4>Made by Alausa</h4>
-              <p>
-                Hi, I&apos;m a developer and I built Make-a-site. Tell me what
-                you love, what&apos;s broken, or what you&apos;d like next.
-              </p>
-            </div>
+            <Image
+              src={"/george.jpg"}
+              alt="George David"
+              height={80}
+              width={80}
+            />
           </div>
+          <FooterWhoText />
+        </div>
 
-          <div className="footer-cta-where">
+        <div className="landing__footer-footer">
+          <div className="landing__footer-footer-btn-box">
             <a
               href="https://x.com/codeAlausa"
               target="_blank"
-              rel="noopener noreferrer"
-              className="footer-primary"
+              className="primary"
             >
-              {" "}
-              Say hi on X
+              Say hi to Alausa on{" "}
+              <span>
+                <FaXTwitter />
+              </span>
+            </a>
+            <a
+              href="https://x.com/King_George_I"
+              target="_blank"
+              className="primary"
+            >
+              Say hi to George on{" "}
               <span>
                 <FaXTwitter />
               </span>
@@ -42,23 +79,23 @@ export default function Footer() {
               href="https://selar.com/showlove/alausa"
               target="_blank"
               rel="noopener noreferrer"
-              className="footer-secondary"
+              className="secondary"
             >
-              Buy me a coffee
+              Buy us a coffee{" "}
               <span>
                 <FaCoffee />
               </span>
             </a>
           </div>
+
+          <div className="landing__footer-footer-copy">
+            <Link href={"/privacy"}>Privacy Policy</Link>
+            <p>&copy; {currentYear} Make-a-site.</p>
+          </div>
         </div>
 
-        <div className="footer-footer">
-          <div className="footer-footer-legal">
-            <Link href="/privacy">Privacy Policy</Link>
-          </div>
-          <div className="footer-footer-copyright">
-            &copy; {new Date().getFullYear()} Make-A-Site. <span>All rights reserved.</span>
-          </div>
+        <div className="landing__footer-brand">
+          <h1 ref={brandRef}>Make-A-Site</h1>
         </div>
       </div>
     </footer>

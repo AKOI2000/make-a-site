@@ -1,48 +1,12 @@
-import { DeleteObjectsCommand } from "@aws-sdk/client-s3";
-
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
-import { r2 } from "@/app/lib/r2";
+import { deleteObjects } from "@/lib/storage";
+import { revalidatePublicWebsite } from "@/lib/revalidate";
 
 export const runtime = "nodejs";
 
-const DELETE_BATCH_SIZE = 1000;
-
 function errorResponse(message, status) {
   return Response.json({ message }, { status });
-}
-
-async function deleteR2Objects(storageKeys) {
-  const uniqueKeys = [...new Set(storageKeys)].filter(
-    (key) => typeof key === "string" && key.length > 0,
-  );
-
-  for (
-    let index = 0;
-    index < uniqueKeys.length;
-    index += DELETE_BATCH_SIZE
-  ) {
-    const batch = uniqueKeys.slice(
-      index,
-      index + DELETE_BATCH_SIZE,
-    );
-
-    const result = await r2.send(
-      new DeleteObjectsCommand({
-        Bucket: process.env.R2_BUCKET_NAME,
-        Delete: {
-          Objects: batch.map((key) => ({ Key: key })),
-          Quiet: true,
-        },
-      }),
-    );
-
-    if (result.Errors?.length) {
-      console.error("R2 website cleanup failed:", result.Errors);
-
-      throw new Error("Some website images could not be deleted.");
-    }
-  }
 }
 
 export async function DELETE(request, { params }) {
@@ -67,6 +31,7 @@ export async function DELETE(request, { params }) {
       },
       select: {
         id: true,
+        slug: true,
         assets: {
           select: {
             storageKey: true,
@@ -102,34 +67,44 @@ export async function DELETE(request, { params }) {
       ...guestPhotoKeys,
     ];
 
-    try {
-      await deleteR2Objects(storageKeys);
-    } catch (error) {
-      console.error("Website image deletion failed:", {
-        websiteId,
-        message: error.message,
-      });
-
-      return errorResponse(
-        "Some website images could not be deleted. Please try again.",
-        502,
-      );
-    }
-
-    await prisma.giftWebsite.delete({
+    // Delete the database records first: they are the source of truth.
+    // Assets, the guestbook and its wishes are removed by cascade.
+    // deleteMany re-checks ownership in the same statement and does not
+    // read the row back.
+    const { count } = await prisma.giftWebsite.deleteMany({
       where: {
         id: websiteId,
+        ownerId: userId,
       },
     });
+
+    if (count === 0) {
+      return errorResponse("Website not found.", 404);
+    }
+
+    // Drop the cached public page now instead of after it expires.
+    revalidatePublicWebsite(website.slug);
+
+    // Then remove the stored images. A failure here only leaves unused
+    // files behind; the website itself is already gone.
+    try {
+      await deleteObjects(storageKeys);
+    } catch (error) {
+      console.error(
+        `Website image cleanup failed for ${websiteId}: ${error?.message}`,
+      );
+    }
 
     return Response.json({
       message: "Website deleted successfully.",
     });
   } catch (error) {
-    console.error("Website deletion failed:", {
-      message: error.message,
-      code: error.code,
-    });
+    // Logged as one string: some log pipelines drop object arguments.
+    console.error(
+      `Website deletion failed: ${error?.name}: ${error?.message} ` +
+        `(code ${error?.code ?? "none"}) ${JSON.stringify(error?.meta ?? {})}\n` +
+        `${error?.stack?.split("\n").slice(0, 8).join("\n")}`,
+    );
 
     return errorResponse(
       "The website could not be deleted. Please try again.",

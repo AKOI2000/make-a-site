@@ -3,25 +3,48 @@
 
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/app/lib/auth-sessions";
+import { ActionError, runAction } from "@/app/lib/action-result";
+import { revalidatePublicWebsite } from "@/lib/revalidate";
+import { templateSupportsContent } from "@/lib/templates/registry";
+
+// Each action returns { success: true } or { error } (see runAction).
+
+export async function saveIntroduction(websiteId, message) {
+  return runAction(() => saveIntroductionImpl(websiteId, message));
+}
+
+export async function saveEnvelope(websiteId, submittedEnvelope) {
+  return runAction(() => saveEnvelopeImpl(websiteId, submittedEnvelope));
+}
+
+export async function saveGuestbookEmail(websiteId, email) {
+  return runAction(() => saveGuestbookEmailImpl(websiteId, email));
+}
+
+export async function saveFinalPhotograph(websiteId, submittedContent) {
+  return runAction(() =>
+    saveFinalPhotographImpl(websiteId, submittedContent),
+  );
+}
 
 const MAX_EDITOR_TEXT_LENGTH = 800;
 
-export async function saveIntroduction(websiteId, message) {
+async function saveIntroductionImpl(websiteId, message) {
   const session = await getSession();
   const userId = session?.user?.id;
 
   if (!userId) {
-    throw new Error("You must be signed in to edit this website.");
+    throw new ActionError("You must be signed in to edit this website.");
   }
 
   if (typeof websiteId !== "string" || typeof message !== "string") {
-    throw new Error("Invalid introduction content.");
+    throw new ActionError("Invalid introduction content.");
   }
 
   const trimmedMessage = message.trim();
 
   if (!trimmedMessage || trimmedMessage.length > MAX_EDITOR_TEXT_LENGTH) {
-    throw new Error(
+    throw new ActionError(
       "The introduction must contain between 1 and 800 characters."
     );
   }
@@ -30,16 +53,21 @@ export async function saveIntroduction(websiteId, message) {
     where: {
       id: websiteId,
       ownerId: userId,
-      templateId: "birthday-classic",
     },
     select: {
       id: true,
+      slug: true,
+      templateId: true,
       content: true,
     },
   });
 
   if (!website) {
-    throw new Error("Website not found or access denied.");
+    throw new ActionError("Website not found or access denied.");
+  }
+
+  if (!templateSupportsContent(website.templateId, "intro")) {
+    throw new ActionError("This template does not support this content.");
   }
 
   const existingContent =
@@ -71,15 +99,17 @@ export async function saveIntroduction(websiteId, message) {
     },
   });
 
+  revalidatePublicWebsite(website.slug);
+
   return { success: true };
 }
 
-export async function saveEnvelope(websiteId, submittedEnvelope) {
+async function saveEnvelopeImpl(websiteId, submittedEnvelope) {
   const session = await getSession();
   const userId = session?.user?.id;
 
   if (!userId) {
-    throw new Error("You must be signed in to edit this website.");
+    throw new ActionError("You must be signed in to edit this website.");
   }
 
   if (
@@ -88,20 +118,20 @@ export async function saveEnvelope(websiteId, submittedEnvelope) {
     typeof submittedEnvelope !== "object" ||
     Array.isArray(submittedEnvelope)
   ) {
-    throw new Error("Invalid birthday letter content.");
+    throw new ActionError("Invalid birthday letter content.");
   }
 
   if (
     !Array.isArray(submittedEnvelope.paragraphs) ||
     submittedEnvelope.paragraphs.length !== 2
   ) {
-    throw new Error("The birthday letter must have exactly two paragraphs.");
+    throw new ActionError("The birthday letter must have exactly two paragraphs.");
   }
 
   const paragraphs = submittedEnvelope.paragraphs.map(
     (paragraph, index) => {
       if (typeof paragraph !== "string") {
-        throw new Error(
+        throw new ActionError(
           `Invalid birthday letter paragraph ${index + 1}.`
         );
       }
@@ -112,7 +142,7 @@ export async function saveEnvelope(websiteId, submittedEnvelope) {
         !trimmedParagraph ||
         trimmedParagraph.length > MAX_EDITOR_TEXT_LENGTH
       ) {
-        throw new Error(
+        throw new ActionError(
           "Each birthday letter paragraph must contain between 1 and 800 characters."
         );
       }
@@ -125,16 +155,21 @@ export async function saveEnvelope(websiteId, submittedEnvelope) {
     where: {
       id: websiteId,
       ownerId: userId,
-      templateId: "birthday-classic",
     },
     select: {
       id: true,
+      slug: true,
+      templateId: true,
       content: true,
     },
   });
 
   if (!website) {
-    throw new Error("Website not found or access denied.");
+    throw new ActionError("Website not found or access denied.");
+  }
+
+  if (!templateSupportsContent(website.templateId, "envelope")) {
+    throw new ActionError("This template does not support this content.");
   }
 
   const existingContent =
@@ -166,47 +201,50 @@ export async function saveEnvelope(websiteId, submittedEnvelope) {
     },
   });
 
+  revalidatePublicWebsite(website.slug);
+
   return { success: true };
 }
 
-export async function saveGuestbookEmail(websiteId, email) {
+async function saveGuestbookEmailImpl(websiteId, email) {
   const session = await getSession();
   const userId = session?.user?.id;
 
   if (!userId) {
-    throw new Error("You must be signed in to edit this website.");
+    throw new ActionError("You must be signed in to edit this website.");
   }
 
   if (typeof websiteId !== "string" || typeof email !== "string") {
-    throw new Error("Invalid guestbook email.");
+    throw new ActionError("Invalid guestbook email.");
   }
 
   const trimmedEmail = email.trim();
 
   if (trimmedEmail.length > 254) {
-    throw new Error("The email address cannot exceed 254 characters.");
+    throw new ActionError("The email address cannot exceed 254 characters.");
   }
 
   if (
     trimmedEmail &&
     !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)
   ) {
-    throw new Error("Please enter a valid email address.");
+    throw new ActionError("Please enter a valid email address.");
   }
 
   const website = await prisma.giftWebsite.findFirst({
     where: {
       id: websiteId,
       ownerId: userId,
-      templateId: "birthday-classic",
     },
     select: {
       id: true,
+      slug: true,
+      templateId: true,
     },
   });
 
   if (!website) {
-    throw new Error("Website not found or access denied.");
+    throw new ActionError("Website not found or access denied.");
   }
 
   await prisma.giftWebsite.update({
@@ -218,15 +256,17 @@ export async function saveGuestbookEmail(websiteId, email) {
     },
   });
 
+  revalidatePublicWebsite(website.slug);
+
   return { success: true };
 }
 
-export async function saveFinalPhotograph(websiteId, submittedContent) {
+async function saveFinalPhotographImpl(websiteId, submittedContent) {
   const session = await getSession();
   const userId = session?.user?.id;
 
   if (!userId) {
-    throw new Error("You must be signed in to edit this website.");
+    throw new ActionError("You must be signed in to edit this website.");
   }
 
   if (
@@ -235,7 +275,7 @@ export async function saveFinalPhotograph(websiteId, submittedContent) {
     typeof submittedContent !== "object" ||
     Array.isArray(submittedContent)
   ) {
-    throw new Error("Invalid final photograph content.");
+    throw new ActionError("Invalid final photograph content.");
   }
 
   const finalPhotographContent = {};
@@ -249,13 +289,13 @@ export async function saveFinalPhotograph(websiteId, submittedContent) {
     const value = submittedContent[field];
 
     if (typeof value !== "string") {
-      throw new Error(`Invalid final photograph ${field}.`);
+      throw new ActionError(`Invalid final photograph ${field}.`);
     }
 
     const trimmedValue = value.trim();
 
     if (!trimmedValue || trimmedValue.length > maxLength) {
-      throw new Error(
+      throw new ActionError(
         `Final photograph ${field} must contain between 1 and ${maxLength} characters.`
       );
     }
@@ -270,23 +310,28 @@ export async function saveFinalPhotograph(websiteId, submittedContent) {
     imageAssetId !== undefined &&
     typeof imageAssetId !== "string"
   ) {
-    throw new Error("Invalid final photograph image.");
+    throw new ActionError("Invalid final photograph image.");
   }
 
   const website = await prisma.giftWebsite.findFirst({
     where: {
       id: websiteId,
       ownerId: userId,
-      templateId: "birthday-classic",
     },
     select: {
       id: true,
+      slug: true,
+      templateId: true,
       content: true,
     },
   });
 
   if (!website) {
-    throw new Error("Website not found or access denied.");
+    throw new ActionError("Website not found or access denied.");
+  }
+
+  if (!templateSupportsContent(website.templateId, "finalPhotograph")) {
+    throw new ActionError("This template does not support this content.");
   }
 
   if (typeof imageAssetId === "string" && imageAssetId.trim()) {
@@ -304,7 +349,7 @@ export async function saveFinalPhotograph(websiteId, submittedContent) {
     });
 
     if (!imageAsset) {
-      throw new Error(
+      throw new ActionError(
         "The selected image was not found in Final Photograph."
       );
     }
@@ -342,6 +387,8 @@ export async function saveFinalPhotograph(websiteId, submittedContent) {
       },
     },
   });
+
+  revalidatePublicWebsite(website.slug);
 
   return { success: true };
 }

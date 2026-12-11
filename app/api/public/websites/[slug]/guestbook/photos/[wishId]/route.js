@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
-import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { getImageResponse } from "@/lib/storage";
+import { PUBLIC_IMAGE_CACHE_HEADERS } from "@/lib/uploads";
 
 export async function GET(request, { params }) {
   try {
@@ -37,32 +38,15 @@ export async function GET(request, { params }) {
       );
     }
 
-    const { env } = await getCloudflareContext({ async: true });
-    const obj = await env.R2_ASSETS.get(wish.photoKey);
+    const imageResponse = await getImageResponse(
+      wish.photoKey,
+      PUBLIC_IMAGE_CACHE_HEADERS,
+    );
 
-    if (!obj) {
-      return Response.json(
-        { message: "Guest photo not found." },
-        { status: 404 },
-      );
-    }
-
-    const headers = new Headers({
-      "Cache-Control": "public, max-age=3600, s-maxage=3600",
-      "X-Content-Type-Options": "nosniff",
-    });
-
-    obj.writeHttpMetadata(headers);
-
-    const contentType = headers.get("Content-Type");
-    if (!contentType || !contentType.startsWith("image/")) {
-      headers.set("Content-Type", "image/webp");
-    }
-
-    return new Response(obj.body, {
-      status: 200,
-      headers,
-    });
+    return (
+      imageResponse ??
+      Response.json({ message: "Guest photo not found." }, { status: 404 })
+    );
   } catch (error) {
     console.error("Public guest photo retrieval failed:", {
       name: error.name,

@@ -184,6 +184,26 @@
         color: #292524;
       }
     }
+
+    // Destructive action: outlined in red so it reads differently from
+    // the preview links beside it.
+    &--danger {
+      border-color: #dc2626;
+      background: transparent;
+      color: #b91c1c;
+      font-family: inherit;
+      cursor: pointer;
+
+      &:hover {
+        border-color: #b91c1c;
+        background: #fef2f2;
+        color: #991b1b;
+      }
+
+      &:focus-visible {
+        outline-color: #fca5a5;
+      }
+    }
   }
 
   &__preview-actions {

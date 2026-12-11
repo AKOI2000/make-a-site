@@ -24,12 +24,16 @@ const navigation = [
 
 export default function Sidebar() {
   const pathname = usePathname();
-  const [isOpen, setIsOpen] = useState(false);
+  // Remember which page the menu was opened on. Navigating changes the
+  // pathname, so the menu closes on its own without an effect.
+  const [openedOnPath, setOpenedOnPath] = useState(null);
+  const isOpen = openedOnPath === pathname;
+  const setIsOpen = (open) => setOpenedOnPath(open ? pathname : null);
 
   useEffect(() => {
     function handleKeyDown(event) {
       if (event.key === "Escape") {
-        setIsOpen(false);
+        setOpenedOnPath(null);
       }
     }
 
@@ -39,10 +43,6 @@ export default function Sidebar() {
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, []);
-
-  useEffect(() => {
-    setIsOpen(false);
-  }, [pathname]);
 
   return (
     <>

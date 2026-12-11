@@ -10,6 +10,11 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Generated output: Cloudflare build, Prisma client and Wrangler types.
+    ".open-next/**",
+    ".wrangler/**",
+    "app/generated/**",
+    "cloudflare-env.d.ts",
   ]),
 ]);
 

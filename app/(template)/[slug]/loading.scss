@@ -1,9 +1,11 @@
+@use "../../../styles/variables.scss" as *;
+
 .website-loading {
   min-height: 100vh;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #fffaf7;
+  background: var(--color-black);
 
   &__content {
     display: flex;
@@ -14,15 +16,15 @@
     p {
       margin: 0;
       font-size: 1.6rem;
-      color: #5d4b48;
+      color: var(--color-ink);
     }
   }
 
   &__spinner {
     width: 3.2rem;
     height: 3.2rem;
-    border: 0.3rem solid #eaded8;
-    border-top-color: #a87868;
+    border: 0.3rem solid var(--color-home-fg);
+    border-top-color: var(--color-home-bg);
     border-radius: 50%;
     animation: website-loading-spin 0.8s linear infinite;
   }

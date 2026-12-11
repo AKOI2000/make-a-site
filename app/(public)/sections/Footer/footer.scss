@@ -2,121 +2,221 @@
 @use "../../../../styles/variables" as *;
 
 .landing__footer {
-  padding: 3rem 1rem 2rem;
+  padding: 0.8rem;
+  background-color: var(--color-paper);
 
-  background: var(--color-home-bg);
-
-  .footer {
-    max-width: 100rem;
-    margin: auto;
+  @include respond(mds) {
+    padding: 0rem;
   }
-  .footer-cta {
-    padding: 5rem 3rem;
-    border-radius: 1.5rem;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    background-color: var(--color-paper);
-    color: var(--color-black);
-    border: 2px solid var(--color-home-fg);
-    gap: 3rem;
+
+  &-inner {
+    border-radius: 2rem 2rem 0 0;
+    background-color: var(--color-home-bg);
+    padding: 5rem 0 0;
+    overflow: hidden;
 
     @include respond(mds) {
+      border-radius: 2.5rem 2.5rem 0 0;
+      padding: 5rem 0 0;
+    }
+  }
+  &-who {
+    padding: 0 2rem;
+    display: flex;
+    gap: 2rem;
+    justify-content: space-between;
+    margin-bottom: 5rem;
+    
+    @include respond(md) {
+      align-items: center;
       flex-direction: column;
     }
 
-    &-who {
-      display: flex;
-      align-items: center;
-      gap: 1.5rem;
+    @include respond(mds) {
+      padding: 0 1rem;
+    }
 
-      @include respond(mds) {
-        flex-direction: column;
-        text-align: center;
-      }
+    &-img-box {
+      display: flex;
+      width: max-content;
+      flex: 0 0 auto;
 
       img {
         border-radius: 999px;
-        width: 10rem;
-        height: 10rem;
-      }
+        border: 2px solid var(--color-white);
+        width: 8rem;
+        height: 8rem;
 
-      &-info {
-        h4 {
-          font-size: 3rem;
-          font-weight: 600;
-          margin-bottom: .5rem;
+        &:first-of-type {
+          z-index: 2;
         }
 
-        p {
-          max-width: 50rem;
+        &:not(:first-of-type) {
+          margin-left: -1.4rem;
         }
       }
     }
-    &-where {
-      display: flex;
-      align-items: center;
-      gap: 1rem;
 
-      .footer-primary {
-        @include btn-secondary;
-        // background: var(--color-home-bg);
-        // color: var(--color-home-fg);
-        span {
-          transform: rotate(0);
-          // background-color: var(--color-home-fg);
-          // color: var(--color-home-bg);
-        }
+    &-text-box {
+      display: flex;
+      // flex: 1 1 0;
+      min-width: 0;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4rem;
+
+      @include respond(lgl) {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 2rem;
       }
 
-      .footer-secondary {
-        @include btn-primary;
-        border: 1px solid var(--color-home-bg);
-        color: var(--color-home-bg);
-        span {
-          transform: rotate(0);
-          background-color: var(--color-home-bg);
-          color: var(--color-home-fg);
+      @include respond(md) {
+        flex: 0 1 auto;
+        align-items: center;
+        width: 100%;
+        text-align: center;
+      }
+
+      h2 {
+        font-size: 3rem;
+        font-weight: 600;
+        
+      }
+      
+
+      p {
+        flex: 1 1 auto;
+        min-width: 0;
+        max-width: 45rem;
+        font-weight: 400;
+        color: var(--color-ink);
+
+        @include respond(md) {
+          text-align: center;
         }
       }
     }
   }
 
-  .footer-footer {
-    padding: 0.5rem;
-    display: flex;
-    justify-content: space-between;
-    font-size: 1.5rem;
-    margin-top: 0.5rem;
+  &-who-word-mask {
+    display: inline-block;
+    overflow: hidden;
+    vertical-align: top;
+    padding-bottom: 0.12em;
+    margin-bottom: -0.12em;
+  }
 
-    a {
-      padding-bottom: 0.3rem;
+  &-who-word {
+    display: inline-block;
+    transform-origin: left bottom;
+    will-change: transform, opacity;
+  }
 
-      position: relative;
+  &-who-copy-word {
+    display: inline-block;
+    will-change: transform, opacity, filter;
+  }
 
-      &::before {
-        content: "";
-        position: absolute;
-        left: 0;
-        bottom: 0;
-        width: 0;
-        height: 1px;
-        background: var(--color-ink);
-        transition: all 0.3s ease-in-out;
+  &-who-note {
+    display: block;
+    width: fit-content;
+    margin-top: 1em;
+    will-change: transform, opacity, filter;
+
+    @include respond(md) {
+      margin-inline: auto;
+    }
+  }
+
+  &-footer {
+    padding: 0 2rem;
+
+    @include respond(mds) {
+      padding: 0 1rem;
+    }
+
+    &-btn-box {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 3rem;
+
+      @include respond(mds) {
+        flex-direction: column;
+        gap: 2rem;
       }
-      &:hover {
-        &::before {
-          width: 100%;
+
+      a {
+        display: flex;
+        align-items: center;
+      }
+
+      .primary {
+        @include btn-primary;
+        border: 0;
+        border-bottom: 1px solid var(--color-home-fg);
+        // gap: 1rem;
+
+        span {
+          transform: rotate(0);
+        }
+      }
+
+      .secondary {
+        @include btn-secondary;
+
+        span {
+          transform: rotate(0);
         }
       }
     }
 
-    &-copyright {
-      span {
-        @include respond(mds) {
-          display: none;
+    &-copy {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+
+      a {
+        font-size: 1.4rem;
+        position: relative;
+        padding-bottom: 0.2rem;
+        transition: all 0.3s ease-in-out;
+
+        &::before {
+          content: "";
+          position: absolute;
+          left: 0;
+          bottom: 0;
+          width: 100%;
+          height: 1px;
+          background: currentColor;
+          transition: all 0.3s ease-in-out;
+        }
+
+        &:hover {
+          color: var(--color-home-fg);
+
+          &::before {
+            width: 0;
+          }
         }
       }
+    }
+  }
+
+  &-brand {
+    text-align: center;
+
+    h1 {
+      letter-spacing: -0.02em;
+      display: inline-block;
+      height: 0.65em;
+      line-height: 1;
+      overflow: hidden;
+      opacity: 0.2;
+      color: var(--color-home-fg);
     }
   }
 }

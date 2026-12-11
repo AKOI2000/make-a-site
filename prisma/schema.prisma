@@ -89,8 +89,11 @@ model GiftWebsite {
   // Section visibility and ordering, not visual styling.
   sections Json
 
-  assetCount     Int     @default(0)
   guestbookEmail String?
+
+  // Deprecated and unused. Restored because older deployed code selects it;
+  // drop it in a later migration once the current code is deployed.
+  assetCount Int @default(0)
 
   publishedAt DateTime?
   createdAt   DateTime  @default(now())
@@ -129,7 +132,7 @@ model GiftAsset {
 model GiftGuestbook {
   id          String              @id @default(cuid())
   websiteId   String              @unique
-  status      GiftGuestbookStatus @default(CLOSED)
+  status      GiftGuestbookStatus @default(OPEN)
   wishCount   Int                 @default(0)
   roundNumber Int                 @default(1)
   createdAt   DateTime            @default(now())
@@ -147,6 +150,8 @@ model GiftWish {
   guestbookId String
   roundNumber Int
   visitorId   String
+  // Keyed hash of the submitter's IP, used to cap wishes per network.
+  ipHash      String?
   guestName   String
   message     String
   photoKey    String?  @unique
@@ -156,5 +161,6 @@ model GiftWish {
 
   @@unique([guestbookId, roundNumber, visitorId])
   @@index([guestbookId, roundNumber, createdAt])
+  @@index([guestbookId, roundNumber, ipHash])
 }
 

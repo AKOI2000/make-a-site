@@ -1,43 +1,81 @@
 import { randomUUID } from "node:crypto";
-import { DeleteObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
 
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
-import { r2 } from "@/app/lib/r2";
-import { toWebp } from "@/lib/process-image";
+import { revalidatePublicWebsite } from "@/lib/revalidate";
+import { deleteObjectQuietly, putWebpImage } from "@/lib/storage";
+import {
+  UploadError,
+  convertUploadToWebp,
+  isRequestTooLarge,
+  normaliseSectionId,
+  privateJson,
+} from "@/lib/uploads";
 
-const MAX_FILE_SIZE = 10 * 1024 * 1024;
-const MAX_REQUEST_SIZE = MAX_FILE_SIZE + 1024 * 1024;
 const MAX_ASSETS_PER_WEBSITE = 30;
+const MAX_TRANSACTION_ATTEMPTS = 3;
 
-const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const ASSET_SELECT = {
+  id: true,
+  websiteId: true,
+  sectionId: true,
+  altText: true,
+  caption: true,
+  sortOrder: true,
+  createdAt: true,
+};
 
-function getPrivateNoStoreHeaders(extraHeaders = {}) {
-  const headers = new Headers({
-    "Cache-Control":
-      "private, no-store, no-cache, max-age=0, must-revalidate",
-    Pragma: "no-cache",
-    Expires: "0",
-    Vary: "Cookie, Authorization",
-  });
-
-  Object.entries(extraHeaders).forEach(([key, value]) => {
-    if (value !== undefined && value !== null) {
-      headers.set(key, String(value));
-    }
-  });
-
-  return headers;
+function assetLimitError() {
+  return new UploadError(
+    `This website has reached its ${MAX_ASSETS_PER_WEBSITE}-photo limit.`,
+  );
 }
 
-function getSectionId(value) {
-  if (typeof value !== "string") return null;
+/**
+ * Checks the photo limit and creates the asset in one serializable
+ * transaction, so simultaneous uploads cannot exceed the limit.
+ * New photos go after the section's highest position, which stays
+ * correct after photos are deleted.
+ */
+async function createAssetWithinLimit({ userId, websiteId, sectionId, storageKey }) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await prisma.$transaction(
+        async (tx) => {
+          const assetCount = await tx.giftAsset.count({
+            where: { websiteId },
+          });
 
-  const sectionId = value.trim();
+          if (assetCount >= MAX_ASSETS_PER_WEBSITE) {
+            throw assetLimitError();
+          }
 
-  if (!sectionId || sectionId.length > 100) return null;
+          const { _max } = await tx.giftAsset.aggregate({
+            where: { websiteId, sectionId },
+            _max: { sortOrder: true },
+          });
 
-  return sectionId;
+          return tx.giftAsset.create({
+            data: {
+              ownerId: userId,
+              websiteId,
+              sectionId,
+              storageKey,
+              sortOrder: (_max.sortOrder ?? -1) + 1,
+              status: "READY",
+            },
+            select: ASSET_SELECT,
+          });
+        },
+        { isolationLevel: "Serializable" },
+      );
+    } catch (error) {
+      // P2034: serialization conflict with a concurrent upload; retry.
+      if (error?.code !== "P2034" || attempt >= MAX_TRANSACTION_ATTEMPTS) {
+        throw error;
+      }
+    }
+  }
 }
 
 export async function POST(request, { params }) {
@@ -45,244 +83,126 @@ export async function POST(request, { params }) {
 
   try {
     const session = await auth();
+    const userId = session?.user?.id;
 
-    if (!session?.user?.id) {
-      return Response.json(
-        { message: "You must sign in first." },
-        { status: 401, headers: getPrivateNoStoreHeaders() },
-      );
+    if (!userId) {
+      return privateJson({ message: "You must sign in first." }, 401);
     }
 
     const { websiteId } = await params;
 
     const website = await prisma.giftWebsite.findFirst({
-      where: {
-        id: websiteId,
-        ownerId: session.user.id,
-      },
-      select: { id: true },
+      where: { id: websiteId, ownerId: userId },
+      select: { id: true, slug: true },
     });
 
     if (!website) {
-      return Response.json(
-        { message: "Website not found." },
-        { status: 404, headers: getPrivateNoStoreHeaders() },
-      );
+      return privateJson({ message: "Website not found." }, 404);
     }
 
-    const contentLength = Number(
-      request.headers.get("content-length") || 0,
-    );
-
-    if (contentLength > MAX_REQUEST_SIZE) {
-      return Response.json(
-        { message: "The upload request is too large." },
-        { status: 413, headers: getPrivateNoStoreHeaders() },
-      );
+    if (isRequestTooLarge(request)) {
+      return privateJson({ message: "The upload request is too large." }, 413);
     }
 
     const formData = await request.formData();
-    const file = formData.get("file");
-    const sectionId = getSectionId(formData.get("sectionId"));
+    const sectionId = normaliseSectionId(formData.get("sectionId"));
 
     if (!sectionId) {
-      return Response.json(
-        { message: "A valid section ID is required." },
-        { status: 400, headers: getPrivateNoStoreHeaders() },
-      );
+      return privateJson({ message: "A valid section ID is required." }, 400);
     }
 
-    if (!file || typeof file === "string") {
-      return Response.json(
-        { message: "Please select an image." },
-        { status: 400, headers: getPrivateNoStoreHeaders() },
-      );
-    }
-
-    if (!ALLOWED_TYPES.includes(file.type)) {
-      return Response.json(
-        { message: "Only JPEG, PNG and WebP images are allowed." },
-        { status: 400, headers: getPrivateNoStoreHeaders() },
-      );
-    }
-
-    if (file.size === 0 || file.size > MAX_FILE_SIZE) {
-      return Response.json(
-        { message: "Images must be between 1 byte and 10 MB." },
-        { status: 400, headers: getPrivateNoStoreHeaders() },
-      );
-    }
-
-    const inputBuffer = Buffer.from(await file.arrayBuffer());
-
-    const outputBuffer = await toWebp(inputBuffer, {
-      width: 2000,
-      quality: 85,
+    // Quick check so a full website doesn't pay for image processing.
+    // The transaction below is the authoritative check.
+    const assetCount = await prisma.giftAsset.count({
+      where: { websiteId },
     });
-
-    // Enforce the 30-asset limit across the entire website.
-    const [assetCount, sectionAssetCount] = await Promise.all([
-      prisma.giftAsset.count({
-        where: {
-          ownerId: session.user.id,
-          websiteId,
-        },
-      }),
-      prisma.giftAsset.count({
-        where: {
-          ownerId: session.user.id,
-          websiteId,
-          sectionId,
-        },
-      }),
-    ]);
 
     if (assetCount >= MAX_ASSETS_PER_WEBSITE) {
-      return Response.json(
-        { message: "This website has reached its 30-photo limit." },
-        { status: 400, headers: getPrivateNoStoreHeaders() },
-      );
+      throw assetLimitError();
     }
 
-    storageKey =
-      `users/${session.user.id}/websites/${websiteId}/${randomUUID()}.webp`;
+    const outputBuffer = await convertUploadToWebp(formData.get("file"));
 
-    await r2.send(
-      new PutObjectCommand({
-        Bucket: process.env.R2_BUCKET_NAME,
-        Key: storageKey,
-        Body: outputBuffer,
-        ContentType: "image/webp",
-      }),
-    );
+    storageKey = `users/${userId}/websites/${websiteId}/${randomUUID()}.webp`;
+    await putWebpImage(storageKey, outputBuffer);
 
-    const asset = await prisma.giftAsset.create({
-      data: {
-        ownerId: session.user.id,
-        websiteId,
-        sectionId,
-        storageKey,
-        sortOrder: sectionAssetCount,
-        status: "READY",
-      },
-      select: {
-        id: true,
-        websiteId: true,
-        sectionId: true,
-        altText: true,
-        caption: true,
-        sortOrder: true,
-        createdAt: true,
-      },
+    const asset = await createAssetWithinLimit({
+      userId,
+      websiteId,
+      sectionId,
+      storageKey,
     });
 
-    return Response.json(
-      {
-        message: "Image uploaded successfully.",
-        asset,
-      },
-      { status: 201, headers: getPrivateNoStoreHeaders() },
-    );
+    revalidatePublicWebsite(website.slug);
+
+    return privateJson({ message: "Image uploaded successfully.", asset }, 201);
   } catch (error) {
+    if (storageKey) {
+      await deleteObjectQuietly(storageKey, "Upload cleanup");
+    }
+
+    if (error instanceof UploadError) {
+      return privateJson({ message: error.message }, error.status);
+    }
+
     console.error("Image upload failed:", {
       name: error.name,
       message: error.message,
       code: error.code,
-      status: error.$metadata?.httpStatusCode,
     });
 
-    if (storageKey) {
-      try {
-        await r2.send(
-          new DeleteObjectCommand({
-            Bucket: process.env.R2_BUCKET_NAME,
-            Key: storageKey,
-          }),
-        );
-      } catch (cleanupError) {
-        console.error("R2 cleanup failed:", {
-          name: cleanupError.name,
-          message: cleanupError.message,
-        });
-      }
-    }
-
-    return Response.json(
-      { message: "The image could not be uploaded." },
-      { status: 500, headers: getPrivateNoStoreHeaders() },
-    );
+    return privateJson({ message: "The image could not be uploaded." }, 500);
   }
 }
 
 export async function GET(request, { params }) {
   try {
     const session = await auth();
+    const userId = session?.user?.id;
 
-    if (!session?.user?.id) {
-      return Response.json(
-        { message: "You must sign in first." },
-        { status: 401, headers: getPrivateNoStoreHeaders() },
-      );
+    if (!userId) {
+      return privateJson({ message: "You must sign in first." }, 401);
     }
 
     const { websiteId } = await params;
-    const sectionId = getSectionId(
+    const sectionId = normaliseSectionId(
       new URL(request.url).searchParams.get("sectionId"),
     );
 
     if (!sectionId) {
-      return Response.json(
-        { message: "A valid section ID is required." },
-        { status: 400, headers: getPrivateNoStoreHeaders() },
-      );
+      return privateJson({ message: "A valid section ID is required." }, 400);
     }
 
     const website = await prisma.giftWebsite.findFirst({
-      where: {
-        id: websiteId,
-        ownerId: session.user.id,
-      },
+      where: { id: websiteId, ownerId: userId },
       select: { id: true },
     });
 
     if (!website) {
-      return Response.json(
-        { message: "Website not found." },
-        { status: 404, headers: getPrivateNoStoreHeaders() },
-      );
+      return privateJson({ message: "Website not found." }, 404);
     }
 
     const assets = await prisma.giftAsset.findMany({
       where: {
         websiteId,
-        ownerId: session.user.id,
+        ownerId: userId,
         sectionId,
         status: "READY",
       },
-      orderBy: {
-        sortOrder: "asc",
-      },
-      select: {
-        id: true,
-        websiteId: true,
-        sectionId: true,
-        altText: true,
-        caption: true,
-        sortOrder: true,
-        createdAt: true,
-      },
+      orderBy: { sortOrder: "asc" },
+      select: ASSET_SELECT,
     });
 
-    return Response.json({ assets }, { headers: getPrivateNoStoreHeaders() });
+    return privateJson({ assets });
   } catch (error) {
     console.error("Asset listing failed:", {
       name: error.name,
       message: error.message,
     });
 
-    return Response.json(
+    return privateJson(
       { message: "The uploaded images could not be retrieved." },
-      { status: 500, headers: getPrivateNoStoreHeaders() },
+      500,
     );
   }
 }

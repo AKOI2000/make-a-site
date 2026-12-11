@@ -2,6 +2,8 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 
 import { getPublishedWebsiteBySlug } from "@/lib/data/websites";
+import { getTemplateById } from "@/lib/templates/registry";
+import { buildShareMetadata, getTemplateShareImage } from "@/lib/site";
 import "./guestbook.scss";
 import GuestbookForm from "./sections/GuestbookForm/GuestBookForm";
 
@@ -13,39 +15,34 @@ export async function generateMetadata({ params }) {
     return {
       title: "Guestbook",
       description: "Leave a message for a special celebration.",
+      robots: { index: false, follow: false },
     };
   }
 
   const title = `${website.title || "Website"} Guestbook`;
   const description = `Leave a heartfelt message for ${website.title || "this special celebration"}.`;
+  const path = `/${encodeURIComponent(slug)}/guestbook`;
 
   return {
     title,
     description,
     alternates: {
-      canonical: `/${encodeURIComponent(slug)}/guestbook`,
+      canonical: path,
     },
-    openGraph: {
+    // Personal content: keep out of search results (previews still work).
+    robots: {
+      index: false,
+      follow: false,
+    },
+    ...buildShareMetadata({
       title,
       description,
-      url: `/${encodeURIComponent(slug)}/guestbook`,
-      siteName: "Make-A-Site",
-      type: "website",
-      images: [
-        {
-          url: "/birthday-classic-preview.png",
-          width: 1200,
-          height: 630,
-          alt: `${title} preview image`,
-        },
-      ],
-    },
-    twitter: {
-      card: "summary_large_image",
-      title,
-      description,
-      images: ["/birthday-classic-preview.png"],
-    },
+      path,
+      image: getTemplateShareImage(
+        getTemplateById(website.templateId),
+        `${title} preview image`,
+      ),
+    }),
   };
 }
 
@@ -60,6 +57,9 @@ export default async function GuestbookPage({ params }) {
 
   const wishCount = website.guestbook?.wishCount ?? 0;
   const isFull = wishCount >= 20;
+  // Websites without a guestbook record get one, open, on first submission.
+  const isClosed =
+    Boolean(website.guestbook) && website.guestbook.status !== "OPEN";
 
   return (
     <main className="public-guestbook">
@@ -71,7 +71,15 @@ export default async function GuestbookPage({ params }) {
         <p>Leave a heartfelt message and help make this celebration memorable.</p>
       </header>
 
-      {isFull ? (
+      {isClosed ? (
+        <section className="public-guestbook__notice">
+          <h2>The guestbook is closed</h2>
+          <p>
+            This guestbook isn&apos;t accepting new wishes right now. Thank
+            you for wanting to share a message.
+          </p>
+        </section>
+      ) : isFull ? (
         <section className="public-guestbook__notice">
           <h2>The guestbook is full</h2>
           <p>
@@ -84,7 +92,7 @@ export default async function GuestbookPage({ params }) {
       )}
 
       <footer className="public-guestbook__footer">
-        <Link href={`/${encodeURIComponent(slug)}`}>
+        <Link href={`/${encodeURIComponent(slug)}`} target="_blank">
           Return to the website
         </Link>
       </footer>

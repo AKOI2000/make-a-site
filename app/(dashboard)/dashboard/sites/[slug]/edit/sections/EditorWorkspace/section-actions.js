@@ -3,22 +3,30 @@
 
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/app/lib/auth-sessions";
+import { ActionError, runAction } from "@/app/lib/action-result";
+import { revalidatePublicWebsite } from "@/lib/revalidate";
 import { getTemplateById } from "@/lib/templates/registry";
-import birthdayClassicSections from "@/app/_template/birthday-classic/sections";
 
+// Returns { success: true } or { error } (see runAction).
 export async function saveWebsiteSections(websiteId, submittedSections) {
+  return runAction(() =>
+    saveWebsiteSectionsImpl(websiteId, submittedSections),
+  );
+}
+
+async function saveWebsiteSectionsImpl(websiteId, submittedSections) {
   const session = await getSession();
   const userId = session?.user?.id;
 
   if (!userId) {
-    throw new Error("You must be signed in to edit this website.");
+    throw new ActionError("You must be signed in to edit this website.");
   }
 
   if (
     typeof websiteId !== "string" ||
     !Array.isArray(submittedSections)
   ) {
-    throw new Error("Invalid section update.");
+    throw new ActionError("Invalid section update.");
   }
 
   const website = await prisma.giftWebsite.findFirst({
@@ -28,27 +36,25 @@ export async function saveWebsiteSections(websiteId, submittedSections) {
     },
     select: {
       id: true,
+      slug: true,
       templateId: true,
     },
   });
 
   if (!website) {
-    throw new Error("Website not found or access denied.");
+    throw new ActionError("Website not found or access denied.");
   }
 
   const template = getTemplateById(website.templateId);
 
   if (!template) {
-    throw new Error("The website template is not available.");
+    throw new ActionError("The website template is not available.");
   }
 
-  const defaults =
-    template.id === "birthday-classic"
-      ? birthdayClassicSections
-      : null;
+  const defaults = template.defaultSections ?? [];
 
-  if (!defaults || submittedSections.length !== defaults.length) {
-    throw new Error("Invalid section configuration.");
+  if (defaults.length === 0 || submittedSections.length !== defaults.length) {
+    throw new ActionError("Invalid section configuration.");
   }
 
   const submittedById = new Map();
@@ -61,7 +67,7 @@ export async function saveWebsiteSections(websiteId, submittedSections) {
       typeof section.visible !== "boolean" ||
       !Number.isInteger(section.order)
     ) {
-      throw new Error("Invalid section configuration.");
+      throw new ActionError("Invalid section configuration.");
     }
 
     submittedById.set(section.id, section);
@@ -71,7 +77,7 @@ export async function saveWebsiteSections(websiteId, submittedSections) {
     const submitted = submittedById.get(defaultSection.id);
 
     if (!submitted || submitted.order < 0 || submitted.order >= defaults.length) {
-      throw new Error("Invalid section configuration.");
+      throw new ActionError("Invalid section configuration.");
     }
 
     return {
@@ -85,7 +91,7 @@ export async function saveWebsiteSections(websiteId, submittedSections) {
   const orders = sections.map((section) => section.order);
 
   if (new Set(orders).size !== defaults.length) {
-    throw new Error("Section positions must be unique.");
+    throw new ActionError("Section positions must be unique.");
   }
 
   sections.sort((a, b) => a.order - b.order);
@@ -103,6 +109,8 @@ export async function saveWebsiteSections(websiteId, submittedSections) {
       sections: normalisedSections,
     },
   });
+
+  revalidatePublicWebsite(website.slug);
 
   return { success: true };
 }

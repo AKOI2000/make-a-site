@@ -9,7 +9,7 @@ export default function Closing() {
 
       <div className="text-box">
         <h2 className="section-closing__title">
-          Make something <br /> they'll want to come back to.
+          Make something <br /> they&apos;ll want to come back to.
         </h2>
 
         <p className="section-closing__paragraph">

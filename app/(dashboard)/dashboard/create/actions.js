@@ -3,15 +3,17 @@
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/app/lib/auth-sessions";
 import { getTemplateById } from "@/lib/templates/registry";
-import { redirect } from "next/navigation";
 import { createWebsiteApi } from "@/lib/data/websites";
+import { getSlugError } from "@/lib/slugs";
 
+// Errors are returned as { error } rather than thrown: Next.js hides thrown
+// error messages from the browser in production builds.
 export async function createWebsite(formData) {
   const session = await getSession();
   const userId = session?.user?.id;
 
   if (!userId) {
-    throw new Error("You must be signed in to create a website.");
+    return { error: "You must be signed in to create a website." };
   }
 
   const recipientName = formData.get("recipientName")?.toString().trim();
@@ -20,22 +22,23 @@ export async function createWebsite(formData) {
   const templateId = formData.get("templateId")?.toString();
 
   if (!recipientName || !title || !slug || !templateId) {
-    throw new Error("Please complete all required fields.");
+    return { error: "Please complete all required fields." };
   }
 
-  if (
-    recipientName.length > 80 ||
-    title.length > 100 ||
-    slug.length > 60 ||
-    !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)
-  ) {
-    throw new Error("Please check your website details.");
+  if (recipientName.length > 80 || title.length > 100) {
+    return { error: "Please check your website details." };
+  }
+
+  const slugError = getSlugError(slug);
+
+  if (slugError) {
+    return { error: slugError };
   }
 
   const template = getTemplateById(templateId);
 
   if (!template) {
-    throw new Error("The selected template is not available.");
+    return { error: "The selected template is not available." };
   }
 
   const existingWebsite = await prisma.giftWebsite.findUnique({
@@ -44,7 +47,7 @@ export async function createWebsite(formData) {
   });
 
   if (existingWebsite) {
-    throw new Error("That website address is already taken.");
+    return { error: "That website address is already taken." };
   }
 
   let website;
@@ -65,8 +68,22 @@ export async function createWebsite(formData) {
       };
     }
 
-    throw error;
+    // Someone else claimed the same address between the check above
+    // and the insert.
+    if (error?.code === "P2002") {
+      return { error: "That website address is already taken." };
+    }
+
+    console.error("Website creation failed:", {
+      name: error?.name,
+      message: error?.message,
+      code: error?.code,
+    });
+
+    return { error: "Your website could not be created. Please try again." };
   }
 
-  redirect(`/dashboard/sites/${website.slug}/edit`);
+  return {
+    redirectTo: `/dashboard/sites/${website.slug}/edit`,
+  };
 }

@@ -4,18 +4,24 @@
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/app/lib/auth-sessions";
 import { getTemplateById } from "@/lib/templates/registry";
-import { revalidatePath } from "next/cache";
+import { ActionError, runAction } from "@/app/lib/action-result";
+import { revalidatePublicWebsite } from "@/lib/revalidate";
 
+// Returns { success: true } or { error } (see runAction).
 export async function publishWebsite(websiteId) {
+  return runAction(() => publishWebsiteImpl(websiteId));
+}
+
+async function publishWebsiteImpl(websiteId) {
   const session = await getSession();
   const userId = session?.user?.id;
 
   if (!userId) {
-    throw new Error("You must be signed in to publish this website.");
+    throw new ActionError("You must be signed in to publish this website.");
   }
 
   if (typeof websiteId !== "string" || !websiteId) {
-    throw new Error("Invalid website.");
+    throw new ActionError("Invalid website.");
   }
 
   const website = await prisma.giftWebsite.findFirst({
@@ -32,17 +38,17 @@ export async function publishWebsite(websiteId) {
   });
 
   if (!website) {
-    throw new Error("Website not found or access denied.");
+    throw new ActionError("Website not found or access denied.");
   }
 
   const template = getTemplateById(website.templateId);
 
   if (!template) {
-    throw new Error("The website template is not available.");
+    throw new ActionError("The website template is not available.");
   }
 
   if (website.status === "PUBLISHED") {
-    revalidatePath(`/${website.slug}`);
+    revalidatePublicWebsite(website.slug);
     return { success: true, alreadyPublished: true };
   }
 
@@ -56,7 +62,7 @@ export async function publishWebsite(websiteId) {
     },
   });
 
-  revalidatePath(`/${website.slug}`);
+  revalidatePublicWebsite(website.slug);
 
   return { success: true };
 }

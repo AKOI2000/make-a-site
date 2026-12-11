@@ -4,12 +4,13 @@ import { getSession } from "@/app/lib/auth-sessions";
 import { prisma } from "@/lib/prisma";
 import { getUserWebsiteBySlug } from "@/lib/data/websites";
 import { introContent } from "@/app/lib/content";
-import birthdayClassicSections from "@/app/_template/birthday-classic/sections";
-import BirthdayClassic from "@/app/_template/birthday-classic/BirthdayClassic";
+import { getDefaultSections } from "@/lib/templates/registry";
+import { hasTemplateComponent, renderTemplate } from "@/lib/templates/components";
 import "./preview.scss";
 
 export const metadata = {
-  title: "Website Preview | Make-A-Site",
+  // The preview layout's title template adds " | Make-A-Site Preview".
+  title: "Website Preview",
   robots: {
     index: false,
     follow: false,
@@ -31,7 +32,8 @@ export default async function PreviewWebsitePage({ params }) {
     notFound();
   }
 
-  if (website.templateId !== "birthday-classic") {
+
+  if (!hasTemplateComponent(website.templateId)) {
     notFound();
   }
 
@@ -95,15 +97,15 @@ export default async function PreviewWebsitePage({ params }) {
   const sections =
     Array.isArray(website.sections) && website.sections.length > 0
       ? website.sections
-      : birthdayClassicSections;
+      : getDefaultSections(website.templateId);
 
   return (
     <main className="website-preview">
-      <BirthdayClassic
-        content={content}
-        sections={sections}
-        isPreview
-      />
+      {renderTemplate(website.templateId, {
+        content,
+        sections,
+        isPreview: true,
+      })}
     </main>
   );
 }

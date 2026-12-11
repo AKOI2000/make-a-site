@@ -1,77 +1,54 @@
 import { randomUUID } from "node:crypto";
-import {
-  DeleteObjectCommand,
-  GetObjectCommand,
-  PutObjectCommand,
-} from "@aws-sdk/client-s3";
 
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
-import { r2 } from "@/app/lib/r2";
-import { toWebp } from "@/lib/process-image";
+import { revalidatePublicWebsite } from "@/lib/revalidate";
+import {
+  deleteObjectQuietly,
+  getImageResponse,
+  putWebpImage,
+} from "@/lib/storage";
+import {
+  PRIVATE_NO_STORE_HEADERS,
+  UploadError,
+  convertUploadToWebp,
+  getRequestedSection,
+  isRequestTooLarge,
+  privateJson,
+} from "@/lib/uploads";
 
-const MAX_FILE_SIZE = 10 * 1024 * 1024;
-const MAX_REQUEST_SIZE = MAX_FILE_SIZE + 1024 * 1024;
+const ASSET_SELECT = {
+  id: true,
+  websiteId: true,
+  sectionId: true,
+  altText: true,
+  caption: true,
+  sortOrder: true,
+  createdAt: true,
+};
 
-const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const MAX_DETAIL_LENGTH = 500;
 
-function getPrivateNoStoreHeaders(extraHeaders = {}) {
-  const headers = new Headers({
-    "Cache-Control":
-      "private, no-store, no-cache, max-age=0, must-revalidate",
-    Pragma: "no-cache",
-    Expires: "0",
-    Vary: "Cookie, Authorization",
-  });
+/**
+ * Shared start of every handler: checks the session and finds an asset the
+ * user owns. Returns { asset, userId, websiteId } or { response } to send.
+ */
+async function getOwnedAssetFromRequest(request, params) {
+  const session = await auth();
+  const userId = session?.user?.id;
 
-  Object.entries(extraHeaders).forEach(([key, value]) => {
-    if (value !== undefined && value !== null) {
-      headers.set(key, String(value));
-    }
-  });
-
-  return headers;
-}
-
-function getSectionId(value) {
-  if (typeof value !== "string") return null;
-
-  const sectionId = value.trim();
-
-  if (!sectionId || sectionId.length > 100) return null;
-
-  return sectionId;
-}
-
-function getUploadError(message, status = 400) {
-  const error = new Error(message);
-  error.status = status;
-  return error;
-}
-
-async function processImage(file) {
-  if (!file || typeof file === "string") {
-    throw getUploadError("Please select an image.");
+  if (!userId) {
+    return { response: privateJson({ message: "You must sign in first." }, 401) };
   }
 
-  if (!ALLOWED_TYPES.includes(file.type)) {
-    throw getUploadError("Only JPEG, PNG and WebP images are allowed.");
+  const { websiteId, assetId } = await params;
+  const { sectionId, error } = getRequestedSection(request);
+
+  if (error) {
+    return { response: privateJson({ message: error }, 400) };
   }
 
-  if (file.size === 0 || file.size > MAX_FILE_SIZE) {
-    throw getUploadError("Images must be between 1 byte and 10 MB.");
-  }
-
-  const inputBuffer = Buffer.from(await file.arrayBuffer());
-
-  return toWebp(inputBuffer, {
-    width: 2000,
-    quality: 85,
-  });
-}
-
-async function getOwnedAsset(websiteId, assetId, userId, sectionId) {
-  return prisma.giftAsset.findFirst({
+  const asset = await prisma.giftAsset.findFirst({
     where: {
       id: assetId,
       websiteId,
@@ -80,221 +57,76 @@ async function getOwnedAsset(websiteId, assetId, userId, sectionId) {
       ...(sectionId ? { sectionId } : {}),
     },
     select: {
-      id: true,
-      websiteId: true,
-      sectionId: true,
+      ...ASSET_SELECT,
       storageKey: true,
-      altText: true,
-      caption: true,
-      sortOrder: true,
-      createdAt: true,
+      website: { select: { slug: true } },
     },
   });
-}
 
-function isRequestTooLarge(request) {
-  const contentLength = Number(
-    request.headers.get("content-length") || 0,
-  );
-
-  return contentLength > MAX_REQUEST_SIZE;
-}
-
-function logR2Error(action, error) {
-  console.error(`${action} failed:`, {
-    name: error.name,
-    message: error.message,
-    code: error.code,
-    status: error.$metadata?.httpStatusCode,
-  });
-}
-
-function getRequestedSection(request) {
-  const url = new URL(request.url);
-  const values = url.searchParams.getAll("sectionId");
-
-  if (values.length === 0) {
-    return { sectionId: null, error: null };
+  if (!asset) {
+    return { response: privateJson({ message: "Image not found." }, 404) };
   }
 
-  if (values.length !== 1) {
-    return {
-      sectionId: null,
-      error: "Provide exactly one section ID.",
-    };
-  }
-
-  const sectionId = getSectionId(values[0]);
-
-  if (!sectionId) {
-    return {
-      sectionId: null,
-      error: "A valid section ID is required.",
-    };
-  }
-
-  return { sectionId, error: null };
+  return { asset, userId, websiteId };
 }
 
-function getImageResponseBody(body) {
-  if (typeof body?.transformToWebStream === "function") {
-    return body.transformToWebStream();
-  }
-
-  return body;
-}
-
-// GET: Retrieve an image from private R2 storage.
+// GET: Retrieve an image from private storage.
 export async function GET(request, { params }) {
   try {
-    const session = await auth();
+    const { asset, response } = await getOwnedAssetFromRequest(request, params);
 
-    if (!session?.user?.id) {
-      return Response.json(
-        { message: "You must sign in first." },
-        { status: 401, headers: getPrivateNoStoreHeaders() },
-      );
-    }
+    if (response) return response;
 
-    const { websiteId, assetId } = await params;
-    const { sectionId, error } = getRequestedSection(request);
-
-    if (error) {
-      return Response.json({ message: error }, { status: 400, headers: getPrivateNoStoreHeaders() });
-    }
-
-    const asset = await getOwnedAsset(
-      websiteId,
-      assetId,
-      session.user.id,
-      sectionId,
+    const imageResponse = await getImageResponse(
+      asset.storageKey,
+      PRIVATE_NO_STORE_HEADERS,
     );
 
-    if (!asset) {
-      return Response.json(
-        { message: "Image not found." },
-        { status: 404, headers: getPrivateNoStoreHeaders() },
-      );
-    }
-
-    const result = await r2.send(
-      new GetObjectCommand({
-        Bucket: process.env.R2_BUCKET_NAME,
-        Key: asset.storageKey,
-      }),
+    return (
+      imageResponse ?? privateJson({ message: "Image not found." }, 404)
     );
-
-    if (!result.Body) {
-      return Response.json(
-        { message: "Image not found." },
-        { status: 404, headers: getPrivateNoStoreHeaders() },
-      );
-    }
-
-    const headers = new Headers({
-      "Cache-Control":
-        "private, no-store, no-cache, max-age=0, must-revalidate",
-      "X-Content-Type-Options": "nosniff",
-      Pragma: "no-cache",
-      Expires: "0",
-      Vary: "Cookie, Authorization",
-      "Content-Type": result.ContentType?.startsWith("image/")
-        ? result.ContentType
-        : "image/webp",
-    });
-
-    if (result.ContentLength !== undefined) {
-      headers.set("Content-Length", String(result.ContentLength));
-    }
-
-    if (result.ETag) {
-      headers.set("ETag", result.ETag);
-    }
-
-    return new Response(getImageResponseBody(result.Body), {
-      status: 200,
-      headers,
-    });
   } catch (error) {
-    logR2Error("Image retrieval", error);
+    console.error("Image retrieval failed:", {
+      name: error.name,
+      message: error.message,
+    });
 
-    return Response.json(
-      { message: "The image could not be retrieved." },
-      { status: 500 },
-    );
+    return privateJson({ message: "The image could not be retrieved." }, 500);
   }
 }
 
 // PATCH: Update a photo's caption and alt text.
 export async function PATCH(request, { params }) {
   try {
-    const session = await auth();
+    const { asset, response } = await getOwnedAssetFromRequest(request, params);
 
-    if (!session?.user?.id) {
-      return Response.json(
-        { message: "You must sign in first." },
-        { status: 401, headers: getPrivateNoStoreHeaders() },
-      );
-    }
-
-    const { websiteId, assetId } = await params;
-    const { sectionId, error } = getRequestedSection(request);
-
-    if (error) {
-      return Response.json({ message: error }, { status: 400, headers: getPrivateNoStoreHeaders() });
-    }
-
-    const asset = await getOwnedAsset(
-      websiteId,
-      assetId,
-      session.user.id,
-      sectionId,
-    );
-
-    if (!asset) {
-      return Response.json(
-        { message: "Image not found." },
-        { status: 404, headers: getPrivateNoStoreHeaders() },
-      );
-    }
+    if (response) return response;
 
     let body;
 
     try {
       body = await request.json();
     } catch {
-      return Response.json(
-        { message: "Invalid request body." },
-        { status: 400 },
-      );
+      return privateJson({ message: "Invalid request body." }, 400);
     }
 
     const { caption, altText } = body ?? {};
+    const isTextOrEmpty = (value) =>
+      value === undefined || value === null || typeof value === "string";
 
-    if (
-      (caption !== undefined &&
-        caption !== null &&
-        typeof caption !== "string") ||
-      (altText !== undefined &&
-        altText !== null &&
-        typeof altText !== "string")
-    ) {
-      return Response.json(
-        { message: "Caption and alt text must be text." },
-        { status: 400 },
-      );
+    if (!isTextOrEmpty(caption) || !isTextOrEmpty(altText)) {
+      return privateJson({ message: "Caption and alt text must be text." }, 400);
     }
 
     if (
-      (typeof caption === "string" && caption.length > 500) ||
-      (typeof altText === "string" && altText.length > 500)
+      (typeof caption === "string" && caption.length > MAX_DETAIL_LENGTH) ||
+      (typeof altText === "string" && altText.length > MAX_DETAIL_LENGTH)
     ) {
-      return Response.json(
+      return privateJson(
         {
-          message:
-            "Caption and alt text must be 500 characters or fewer.",
+          message: `Caption and alt text must be ${MAX_DETAIL_LENGTH} characters or fewer.`,
         },
-        { status: 400 },
+        400,
       );
     }
 
@@ -309,27 +141,18 @@ export async function PATCH(request, { params }) {
     }
 
     if (Object.keys(data).length === 0) {
-      return Response.json(
-        { message: "No photo details were provided." },
-        { status: 400 },
-      );
+      return privateJson({ message: "No photo details were provided." }, 400);
     }
 
     const updatedAsset = await prisma.giftAsset.update({
       where: { id: asset.id },
       data,
-      select: {
-        id: true,
-        websiteId: true,
-        sectionId: true,
-        altText: true,
-        caption: true,
-        sortOrder: true,
-        createdAt: true,
-      },
+      select: ASSET_SELECT,
     });
 
-    return Response.json({
+    revalidatePublicWebsite(asset.website.slug);
+
+    return privateJson({
       message: "Photo details saved successfully.",
       asset: updatedAsset,
     });
@@ -339,10 +162,7 @@ export async function PATCH(request, { params }) {
       message: error.message,
     });
 
-    return Response.json(
-      { message: "Photo details could not be saved." },
-      { status: 500, headers: getPrivateNoStoreHeaders() },
-    );
+    return privateJson({ message: "Photo details could not be saved." }, 500);
   }
 }
 
@@ -351,170 +171,76 @@ export async function PUT(request, { params }) {
   let newStorageKey;
 
   try {
-    const session = await auth();
+    const { asset, userId, websiteId, response } =
+      await getOwnedAssetFromRequest(request, params);
 
-    if (!session?.user?.id) {
-      return Response.json(
-        { message: "You must sign in first." },
-        { status: 401, headers: getPrivateNoStoreHeaders() },
-      );
-    }
-
-    const { websiteId, assetId } = await params;
-    const { sectionId, error } = getRequestedSection(request);
-
-    if (error) {
-      return Response.json({ message: error }, { status: 400, headers: getPrivateNoStoreHeaders() });
-    }
-
-    const asset = await getOwnedAsset(
-      websiteId,
-      assetId,
-      session.user.id,
-      sectionId,
-    );
-
-    if (!asset) {
-      return Response.json(
-        { message: "Image not found." },
-        { status: 404, headers: getPrivateNoStoreHeaders() },
-      );
-    }
+    if (response) return response;
 
     if (isRequestTooLarge(request)) {
-      return Response.json(
-        { message: "The upload request is too large." },
-        { status: 413 },
-      );
+      return privateJson({ message: "The upload request is too large." }, 413);
     }
 
     const formData = await request.formData();
-    const file = formData.get("file");
-    const outputBuffer = await processImage(file);
+    const outputBuffer = await convertUploadToWebp(formData.get("file"));
 
-    newStorageKey =
-      `users/${session.user.id}/websites/${websiteId}/${randomUUID()}.webp`;
-
-    await r2.send(
-      new PutObjectCommand({
-        Bucket: process.env.R2_BUCKET_NAME,
-        Key: newStorageKey,
-        Body: outputBuffer,
-        ContentType: "image/webp",
-      }),
-    );
+    newStorageKey = `users/${userId}/websites/${websiteId}/${randomUUID()}.webp`;
+    await putWebpImage(newStorageKey, outputBuffer);
 
     const updatedAsset = await prisma.giftAsset.update({
       where: { id: asset.id },
       data: { storageKey: newStorageKey },
-      select: {
-        id: true,
-        websiteId: true,
-        sectionId: true,
-        altText: true,
-        caption: true,
-        sortOrder: true,
-        createdAt: true,
-      },
+      select: ASSET_SELECT,
     });
 
-    try {
-      await r2.send(
-        new DeleteObjectCommand({
-          Bucket: process.env.R2_BUCKET_NAME,
-          Key: asset.storageKey,
-        }),
-      );
-    } catch (error) {
-      logR2Error("Old image cleanup after replacement", error);
-    }
+    // The new image is saved; from here on, failures only leave an orphan.
+    const oldStorageKey = asset.storageKey;
+    newStorageKey = null;
+    await deleteObjectQuietly(oldStorageKey, "Old image cleanup after replacement");
 
-    return Response.json({
+    revalidatePublicWebsite(asset.website.slug);
+
+    return privateJson({
       message: "Image replaced successfully.",
       asset: updatedAsset,
-    }, { headers: getPrivateNoStoreHeaders() });
+    });
   } catch (error) {
     if (newStorageKey) {
-      try {
-        await r2.send(
-          new DeleteObjectCommand({
-            Bucket: process.env.R2_BUCKET_NAME,
-            Key: newStorageKey,
-          }),
-        );
-      } catch (cleanupError) {
-        logR2Error("Replacement upload cleanup", cleanupError);
-      }
+      await deleteObjectQuietly(newStorageKey, "Replacement upload cleanup");
     }
 
-    if (error.status) {
-      return Response.json(
-        { message: error.message },
-        { status: error.status, headers: getPrivateNoStoreHeaders() },
-      );
+    if (error instanceof UploadError) {
+      return privateJson({ message: error.message }, error.status);
     }
 
-    logR2Error("Image replacement", error);
+    console.error("Image replacement failed:", {
+      name: error.name,
+      message: error.message,
+      code: error.code,
+    });
 
-    return Response.json(
-      { message: "The image could not be replaced." },
-      { status: 500, headers: getPrivateNoStoreHeaders() },
-    );
+    return privateJson({ message: "The image could not be replaced." }, 500);
   }
 }
 
-// DELETE: Remove the database record and its R2 object.
+// DELETE: Remove the database record and its stored image.
 export async function DELETE(request, { params }) {
   try {
-    const session = await auth();
+    const { asset, response } = await getOwnedAssetFromRequest(request, params);
 
-    if (!session?.user?.id) {
-      return Response.json(
-        { message: "You must sign in first." },
-        { status: 401, headers: getPrivateNoStoreHeaders() },
-      );
-    }
-
-    const { websiteId, assetId } = await params;
-    const { sectionId, error } = getRequestedSection(request);
-
-    if (error) {
-      return Response.json({ message: error }, { status: 400, headers: getPrivateNoStoreHeaders() });
-    }
-
-    const asset = await getOwnedAsset(
-      websiteId,
-      assetId,
-      session.user.id,
-      sectionId,
-    );
-
-    if (!asset) {
-      return Response.json(
-        { message: "Image not found." },
-        { status: 404, headers: getPrivateNoStoreHeaders() },
-      );
-    }
+    if (response) return response;
 
     await prisma.giftAsset.delete({
       where: { id: asset.id },
     });
 
-    try {
-      await r2.send(
-        new DeleteObjectCommand({
-          Bucket: process.env.R2_BUCKET_NAME,
-          Key: asset.storageKey,
-        }),
-      );
-    } catch (error) {
-      logR2Error("Image cleanup after deletion", error);
-    }
+    await deleteObjectQuietly(asset.storageKey, "Image cleanup after deletion");
 
-    return Response.json({
+    revalidatePublicWebsite(asset.website.slug);
+
+    return privateJson({
       message: "Photo deleted successfully.",
       assetId: asset.id,
-    }, { headers: getPrivateNoStoreHeaders() });
+    });
   } catch (error) {
     console.error("Photo deletion failed:", {
       name: error.name,
@@ -522,9 +248,6 @@ export async function DELETE(request, { params }) {
       code: error.code,
     });
 
-    return Response.json(
-      { message: "The photo could not be deleted." },
-      { status: 500, headers: getPrivateNoStoreHeaders() },
-    );
+    return privateJson({ message: "The photo could not be deleted." }, 500);
   }
 }

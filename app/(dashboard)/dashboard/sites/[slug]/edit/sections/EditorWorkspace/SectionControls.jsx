@@ -17,6 +17,7 @@ import {
 } from "./content-actions";
 
 import PhotoManager from "./PhotoManager";
+import GuestbookSettings from "./components/GuestbookSettings";
 
 import "./SectionControls.scss";
 
@@ -33,6 +34,7 @@ export default function SectionControls({
   initialSections,
   initialContent,
   initialGuestbookEmail = "",
+  initialGuestbook = null,
 }) {
   const [sections, setSections] = useState(() =>
     [...initialSections].sort((a, b) => a.order - b.order),
@@ -69,7 +71,14 @@ export default function SectionControls({
 
     startTransition(async () => {
       try {
-        await action(websiteId, value);
+        const result = await action(websiteId, value);
+
+        if (result?.error) {
+          setSaveError(result.error);
+          setSaveStatus("");
+          return;
+        }
+
         setSaveError("");
         setSaveStatus(successMessage);
       } catch (error) {
@@ -92,7 +101,14 @@ export default function SectionControls({
 
     startTransition(async () => {
       try {
-        await saveWebsiteSections(websiteId, nextSections);
+        const result = await saveWebsiteSections(websiteId, nextSections);
+
+        if (result?.error) {
+          setSaveError(result.error);
+          setSaveStatus("");
+          return;
+        }
+
         setSaveStatus("Changes saved.");
       } catch (error) {
         console.error("Failed to save website sections:", error);
@@ -250,7 +266,12 @@ export default function SectionControls({
     setSaveStatus("Saving photograph selection...");
 
     try {
-      await saveFinalPhotograph(websiteId, updatedContent);
+      const result = await saveFinalPhotograph(websiteId, updatedContent);
+
+      // PhotoManager expects a rejection when the selection fails.
+      if (result?.error) {
+        throw new Error(result.error);
+      }
 
       setFinalPhotoContent((current) => ({
         ...current,
@@ -429,8 +450,12 @@ export default function SectionControls({
         />
       </div>
 
+      <GuestbookSettings
+        websiteId={websiteId}
+        initialGuestbook={initialGuestbook}
+      />
+
       <EditorField
-        title="Guestbook"
         description="Choose where visitors' extra birthday wishes should be sent when the guestbook is full. Leave this blank to use your account email."
         label="Guestbook recipient email"
         id="guestbook-email"

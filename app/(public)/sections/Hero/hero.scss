@@ -74,6 +74,29 @@
     }
   }
 
+  &-line {
+    display: block;
+  }
+
+  &-word-mask {
+    display: inline-block;
+    overflow: hidden;
+    vertical-align: top;
+    padding-bottom: 0.12em;
+    margin-bottom: -0.12em;
+  }
+
+  &-word {
+    display: inline-block;
+    transform-origin: left bottom;
+    will-change: transform, opacity;
+  }
+
+  &-copy-word {
+    display: inline-block;
+    will-change: transform, opacity, filter;
+  }
+
   &-cta{
     @include btn-secondary;
     color: var(--color-home-bg);

@@ -2,7 +2,7 @@ import Link from "next/link";
 import "./privacy.scss";
 
 export const metadata = {
-  title: "Privacy Policy | Make-A-Site",
+  title: "Privacy Policy",
   description:
     "How Make-A-Site handles account data, photos, guestbook content, and website information.",
   alternates: {

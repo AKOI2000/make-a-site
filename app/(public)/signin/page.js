@@ -3,8 +3,12 @@ import "./signin.scss";
 import Link from "next/link";
 
 export const metadata = {
-  title: "Sign In | Make-A-Site",
+  title: "Sign In",
   description: "Sign in to create and manage your personal gift websites.",
+  robots: {
+    index: false,
+    follow: true,
+  },
 };
 
 export default function SignInPage() {

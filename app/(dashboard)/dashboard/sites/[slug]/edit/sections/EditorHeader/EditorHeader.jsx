@@ -20,11 +20,16 @@ export default function EditorHeader({ website }) {
       try {
         const result = await publishWebsite(website.id);
 
-        if (result.success) {
+        if (result?.error) {
+          setError(result.error);
+          return;
+        }
+
+        if (result?.success) {
           setIsPublished(true);
         }
-      } catch (error) {
-        setError(error.message || "Could not publish this website.");
+      } catch {
+        setError("Could not publish this website. Please try again.");
       }
     });
   }

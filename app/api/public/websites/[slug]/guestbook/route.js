@@ -1,27 +1,74 @@
-import { randomUUID } from "node:crypto";
-import {
-  DeleteObjectCommand,
-  PutObjectCommand,
-} from "@aws-sdk/client-s3";
+import { createHmac, randomUUID } from "node:crypto";
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 
 import { prisma } from "@/lib/prisma";
-import { r2 } from "@/app/lib/r2";
-import { toWebp } from "@/lib/process-image";
+import { revalidatePublicWebsite } from "@/lib/revalidate";
+import { deleteObjectQuietly, putWebpImage } from "@/lib/storage";
+import {
+  UploadError,
+  convertUploadToWebp,
+  getImageFileError,
+  isRequestTooLarge,
+} from "@/lib/uploads";
 
 export const runtime = "nodejs";
 
-const MAX_FILE_SIZE = 10 * 1024 * 1024;
-const MAX_REQUEST_SIZE = MAX_FILE_SIZE + 1024 * 1024;
 const MAX_WISHES = 20;
 const MAX_NAME_LENGTH = 80;
 const MAX_MESSAGE_LENGTH = 2000;
 const VISITOR_COOKIE = "gift_guest_visitor";
 const VISITOR_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 
-const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const GUESTBOOK_CLOSED_MESSAGE =
+  "This guestbook is not accepting wishes right now.";
+
+// Guests at the same party often share one network, so this is generous.
+const MAX_WISHES_PER_IP_PER_ROUND = 5;
 
 function errorResponse(message, status) {
   return Response.json({ message }, { status });
+}
+
+function getClientIp(request) {
+  return (
+    request.headers.get("cf-connecting-ip") ||
+    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    null
+  );
+}
+
+// Store a keyed hash rather than the raw IP address.
+function hashIp(ip) {
+  if (!ip) return null;
+
+  return createHmac("sha256", process.env.AUTH_SECRET || "guestbook-ip")
+    .update(ip)
+    .digest("hex");
+}
+
+// Uses the Cloudflare rate-limit binding. If it is unavailable (for
+// example in local development), fail open: the per-round cap and the
+// database constraints still apply.
+async function isRateLimited(ip) {
+  if (!ip) return false;
+
+  try {
+    const { env } = await getCloudflareContext({ async: true });
+
+    if (!env?.GUESTBOOK_RATE_LIMITER) return false;
+
+    const { success } = await env.GUESTBOOK_RATE_LIMITER.limit({
+      key: `guestbook:${ip}`,
+    });
+
+    return !success;
+  } catch (error) {
+    console.error("Guestbook rate limit check failed:", {
+      message: error.message,
+    });
+
+    return false;
+  }
 }
 
 function isValidVisitorId(value) {
@@ -52,22 +99,8 @@ function isUniqueConstraintError(error) {
   );
 }
 
-async function deleteGuestPhoto(storageKey) {
-  if (!storageKey) return;
-
-  try {
-    await r2.send(
-      new DeleteObjectCommand({
-        Bucket: process.env.R2_BUCKET_NAME,
-        Key: storageKey,
-      }),
-    );
-  } catch (error) {
-    console.error("Guest photo cleanup failed:", {
-      name: error.name,
-      message: error.message,
-    });
-  }
+function deleteGuestPhoto(storageKey) {
+  return deleteObjectQuietly(storageKey, "Guest photo cleanup");
 }
 
 export async function POST(request, { params }) {
@@ -81,12 +114,18 @@ export async function POST(request, { params }) {
       return errorResponse("Website not found.", 404);
     }
 
-    const contentLength = Number(
-      request.headers.get("content-length") || 0,
-    );
-
-    if (contentLength > MAX_REQUEST_SIZE) {
+    if (isRequestTooLarge(request)) {
       return errorResponse("The submission is too large.", 413);
+    }
+
+    const clientIp = getClientIp(request);
+    const ipHash = hashIp(clientIp);
+
+    if (await isRateLimited(clientIp)) {
+      return errorResponse(
+        "Too many submissions. Please wait a minute and try again.",
+        429,
+      );
     }
 
     const cookieVisitorId = request.cookies?.get(VISITOR_COOKIE)?.value;
@@ -139,42 +178,14 @@ export async function POST(request, { params }) {
         ? fileValue
         : null;
 
-    let outputBuffer = null;
+    const fileError = file ? getImageFileError(file) : null;
 
-    if (file) {
-      if (!ALLOWED_TYPES.includes(file.type)) {
-        return errorResponse(
-          "Only JPEG, PNG and WebP photos are allowed.",
-          400,
-        );
-      }
-
-      if (file.size === 0 || file.size > MAX_FILE_SIZE) {
-        return errorResponse(
-          "Photos must be between 1 byte and 10 MB.",
-          400,
-        );
-      }
-
-      const inputBuffer = Buffer.from(await file.arrayBuffer());
-
-      try {
-        outputBuffer = await toWebp(inputBuffer, {
-          width: 2000,
-          quality: 85,
-        });
-      } catch (error) {
-        console.error("Guest photo processing failed:", {
-          message: error.message,
-        });
-
-        return errorResponse(
-          "The photo could not be processed. Please try another image.",
-          400,
-        );
-      }
+    if (fileError) {
+      return errorResponse(fileError, 400);
     }
 
+    // Run every cheap check before the expensive image processing, so
+    // requests for missing, closed or full guestbooks cost almost nothing.
     const website = await prisma.giftWebsite.findFirst({
       where: {
         slug,
@@ -203,10 +214,15 @@ export async function POST(request, { params }) {
       update: {},
       select: {
         id: true,
+        status: true,
         wishCount: true,
         roundNumber: true,
       },
     });
+
+    if (guestbook.status !== "OPEN") {
+      return errorResponse(GUESTBOOK_CLOSED_MESSAGE, 403);
+    }
 
     if (guestbook.wishCount >= MAX_WISHES) {
       return errorResponse("This guestbook round is full.", 409);
@@ -232,19 +248,44 @@ export async function POST(request, { params }) {
       );
     }
 
+    // The visitor cookie is easy to clear, so also cap wishes per network.
+    if (ipHash) {
+      const wishesFromIp = await prisma.giftWish.count({
+        where: {
+          guestbookId: guestbook.id,
+          roundNumber: guestbook.roundNumber,
+          ipHash,
+        },
+      });
+
+      if (wishesFromIp >= MAX_WISHES_PER_IP_PER_ROUND) {
+        return errorResponse(
+          "Too many wishes have been sent from this network for this round.",
+          429,
+        );
+      }
+    }
+
+    let outputBuffer = null;
+
+    if (file) {
+      try {
+        outputBuffer = await convertUploadToWebp(file);
+      } catch (error) {
+        if (error instanceof UploadError) {
+          return errorResponse(error.message, error.status);
+        }
+
+        throw error;
+      }
+    }
+
     // Upload the optional photo before reserving a wish slot.
     if (outputBuffer) {
       storageKey =
         `guestbooks/${guestbook.id}/round-${guestbook.roundNumber}/${randomUUID()}.webp`;
 
-      await r2.send(
-        new PutObjectCommand({
-          Bucket: process.env.R2_BUCKET_NAME,
-          Key: storageKey,
-          Body: outputBuffer,
-          ContentType: "image/webp",
-        }),
-      );
+      await putWebpImage(storageKey, outputBuffer);
     }
 
     const wishId = randomUUID();
@@ -264,6 +305,7 @@ export async function POST(request, { params }) {
           AND gb."websiteId" = website.id
           AND website.slug = ${slug}
           AND website.status = 'PUBLISHED'
+          AND gb.status = 'OPEN'
           AND gb."roundNumber" = ${guestbook.roundNumber}
           AND gb."wishCount" < ${MAX_WISHES}
         RETURNING gb.id, gb."roundNumber"
@@ -273,6 +315,7 @@ export async function POST(request, { params }) {
         "guestbookId",
         "roundNumber",
         "visitorId",
+        "ipHash",
         "guestName",
         message,
         "photoKey",
@@ -283,6 +326,7 @@ export async function POST(request, { params }) {
         reserved.id,
         reserved."roundNumber",
         ${visitorId},
+        ${ipHash},
         ${guestName},
         ${message},
         ${storageKey},
@@ -301,10 +345,15 @@ export async function POST(request, { params }) {
             id: guestbook.id,
           },
           select: {
+            status: true,
             wishCount: true,
             roundNumber: true,
           },
         });
+
+      if (currentGuestbook && currentGuestbook.status !== "OPEN") {
+        return errorResponse(GUESTBOOK_CLOSED_MESSAGE, 403);
+      }
 
       if (
         currentGuestbook &&
@@ -330,6 +379,9 @@ export async function POST(request, { params }) {
     }
 
     wishCreated = true;
+
+    // Show the new wish on the public site straight away.
+    revalidatePublicWebsite(slug);
 
     const wish = createdWishes[0];
     const headers = new Headers();
