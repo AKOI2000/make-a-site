@@ -5,6 +5,8 @@ import { getSession } from "@/app/lib/auth-sessions";
 import { getTemplateById } from "@/lib/templates/registry";
 import { createWebsiteApi } from "@/lib/data/websites";
 import { getSlugError } from "@/lib/slugs";
+import { revalidateDashboard } from "@/lib/revalidate";
+import { MAX_WEBSITES_PER_USER } from "@/lib/site";
 
 // Errors are returned as { error } rather than thrown: Next.js hides thrown
 // error messages from the browser in production builds.
@@ -64,7 +66,7 @@ export async function createWebsite(formData) {
     if (error?.code === "WEBSITE_LIMIT_REACHED") {
       return {
         error:
-          "You've reached your limit of 5 websites. Delete an existing website before creating another.",
+          `You've reached your limit of ${MAX_WEBSITES_PER_USER} websites. Delete an existing website before creating another.`,
       };
     }
 
@@ -83,7 +85,49 @@ export async function createWebsite(formData) {
     return { error: "Your website could not be created. Please try again." };
   }
 
+  revalidateDashboard();
+
   return {
-    redirectTo: `/dashboard/sites/${website.slug}/edit`,
+    redirectTo:`/dashboard/sites/${website.slug}/edit`,
+  };
+}
+
+/**
+ * Live check for the create form's address field.
+ * Returns { available: true }, { available: false, message, suggestion? }
+ * or { error }. The create action still re-checks on submit.
+ */
+export async function checkSlugAvailability(rawSlug) {
+  const session = await getSession();
+
+  if (!session?.user?.id) {
+    return { error: "You must be signed in." };
+  }
+
+  const slug = String(rawSlug ?? "").trim().toLowerCase();
+  const slugError = getSlugError(slug);
+
+  if (slugError) {
+    return { available: false, message: slugError };
+  }
+
+  // Check the slug and a few numbered alternatives in one query.
+  const candidates = [slug, ...[2, 3, 4, 5, 6].map((n) => `${slug}-${n}`)]
+    .filter((candidate) => !getSlugError(candidate));
+
+  const taken = await prisma.giftWebsite.findMany({
+    where: { slug: { in: candidates } },
+    select: { slug: true },
+  });
+  const takenSlugs = new Set(taken.map((website) => website.slug));
+
+  if (!takenSlugs.has(slug)) {
+    return { available: true };
+  }
+
+  return {
+    available: false,
+    message: "That address is already taken.",
+    suggestion: candidates.find((candidate) => !takenSlugs.has(candidate)) ?? null,
   };
 }

@@ -1,6 +1,4 @@
 import { redirect } from "next/navigation";
-import Sidebar from "../components/Sidebar/Sidebar";
-import DashboardHeader from "../sections/DashboardHeader/DashboardHeader";
 import WebsiteList from "../sections/WebsiteList/WebsiteList";
 import "./sites.scss";
 import { getSession } from "@/app/lib/auth-sessions";

@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { getSession } from "@/app/lib/auth-sessions";
 import { getTemplateById } from "@/lib/templates/registry";
 import { ActionError, runAction } from "@/app/lib/action-result";
-import { revalidatePublicWebsite } from "@/lib/revalidate";
+import { revalidateDashboard, revalidatePublicWebsite } from "@/lib/revalidate";
 
 // Returns { success: true } or { error } (see runAction).
 export async function publishWebsite(websiteId) {
@@ -63,6 +63,7 @@ async function publishWebsiteImpl(websiteId) {
   });
 
   revalidatePublicWebsite(website.slug);
+  revalidateDashboard();
 
   return { success: true };
 }

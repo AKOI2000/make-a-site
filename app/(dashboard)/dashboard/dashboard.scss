@@ -1,40 +1,178 @@
 @use "../../../styles/mixin" as *;
 @use "../../../styles/variables" as *;
 
+// Dashboard theme. Every colour, font and curve used by the dashboard's
+// own components comes from here.
 .dashboard {
+  --dash-canvas: #f4f3f1;
+  --dash-surface: #ffffff;
+  --dash-tint: #eceae6;
+  --dash-ink: #1c1917;
+  --dash-muted: #6b6560;
+  --dash-line: #e4e1dc;
+  --dash-line-strong: #d3cfc8;
+  // Gold from the birthday template's neon. Kept for "published" and focus.
+  --dash-candle: #b8862b;
+  --dash-candle-ink: #7f5a12;
+  --dash-candle-tint: #f6efdf;
+  --dash-danger: #b42318;
+  --dash-danger-tint: #fdf0ef;
+  --dash-scrim: rgb(28 25 23 / 40%);
+  --dash-shadow: 0 1.2rem 3.2rem rgb(28 25 23 / 12%);
+
+  --dash-font: var(--font-jakarta), sans-serif;
+
+  --dash-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --dash-ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+  --dash-radius-sm: 0.8rem;
+  --dash-radius-md: 1.2rem;
+
   display: flex;
   height: 100vh;
-  background: #fcfbf9;
+  height: 100dvh;
   position: relative;
+  // The shell never scrolls; its main column does. Anything that pokes out
+  // is clipped instead of scrolling the page under it.
+  overflow: clip;
+
+  background: var(--dash-canvas);
+  color: var(--dash-ink);
+  font-family: var(--dash-font);
+
+  :focus-visible {
+    outline: 0.2rem solid var(--dash-candle);
+    outline-offset: 0.2rem;
+  }
 
   &__main {
     height: 100%;
     overflow: auto;
+    // Room for the scrollbar is always kept, so opening a panel that makes
+    // the page scroll does not shift everything sideways.
+    scrollbar-gutter: stable;
+    scrollbar-width: thin;
+    scrollbar-color: var(--dash-line-strong) transparent;
     flex: 1;
     min-width: 0;
-    padding: 2rem;
+    padding: 4rem 4.8rem;
     -webkit-overflow-scrolling: touch;
   }
 
   &__content {
     width: 100%;
-    // max-width: 120rem;
+    max-width: 104rem;
     margin: 0 auto;
   }
 
-  @include respond(md) {
+  @include respond(lg) {
     flex-direction: column;
 
     &__main {
-      // padding: 7rem 0 2.4rem;
-      padding: 4rem 2rem;
-      // padding-top: 6rem;
+      padding: 8rem 2.4rem 4rem;
     }
   }
 
   @include respond(sm) {
     &__main {
-      padding: 1.6rem;
+      padding: 8rem 1.6rem 3.2rem;
     }
+  }
+}
+
+// Loading state: quiet placeholder shapes, a slow pulse on the panel only.
+.dashboard-loading {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+
+  &__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  &__title,
+  &__line,
+  &__panel {
+    border-radius: var(--dash-radius-sm);
+    background: var(--dash-tint);
+  }
+
+  &__title {
+    width: 24rem;
+    max-width: 70%;
+    height: 3.2rem;
+  }
+
+  &__line {
+    width: 16rem;
+    height: 1.6rem;
+    margin-bottom: 2.4rem;
+  }
+
+  &__panel {
+    height: 32rem;
+    border-radius: var(--dash-radius-md);
+    animation: dashboard-pulse 1.6s ease-in-out infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &__panel {
+      animation: none;
+    }
+  }
+}
+
+@keyframes dashboard-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+// Error state for any dashboard page.
+.dashboard-error {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1.2rem;
+  padding: 4rem;
+
+  border: 0.1rem solid var(--dash-line);
+  border-radius: var(--dash-radius-md);
+  background: var(--dash-surface);
+
+  &__title {
+    margin: 0;
+    color: var(--dash-ink);
+    font-size: 2.2rem;
+    text-align: left;
+    font-weight: 600;
+  }
+
+  &__text {
+    margin: 0 0 0.8rem;
+    color: var(--dash-muted);
+    font-size: 1.5rem;
+    line-height: 1.6;
+  }
+
+  &__button {
+    @include pressable;
+
+    min-height: 4rem;
+    padding: 0 1.6rem;
+
+    border: 0;
+    border-radius: var(--dash-radius-sm);
+    background: var(--dash-ink);
+    color: var(--dash-surface);
+    font: inherit;
+    font-size: 1.4rem;
+    font-weight: 600;
+    cursor: pointer;
   }
 }

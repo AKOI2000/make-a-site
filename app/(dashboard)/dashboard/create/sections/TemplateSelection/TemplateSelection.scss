@@ -1,183 +1,119 @@
-@use "../../../../../../styles//mixin.scss" as *;
-@use "../../../../../../styles/variables.scss" as *;
+@use "../../../../../../styles/mixin" as *;
+@use "../../../../../../styles/variables" as *;
 
 .template-selection {
-  display: flex;
-  flex-direction: column;
-  gap: 2rem;
-  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
 
-  &__heading {
+  &__legend {
+    margin-bottom: 0.8rem;
+    padding: 0;
+    color: var(--dash-ink);
+    font-size: 1.4rem;
+    font-weight: 600;
+  }
+
+  &__list {
     display: flex;
     flex-direction: column;
     gap: 0.8rem;
-
-    h2 {
-      margin: 0;
-      color: #222;
-      font-size: 1.8rem;
-      font-weight: 600;
-    }
-
-    p {
-      margin: 0;
-      color: #777;
-      font-size: 1.3rem;
-      line-height: 1.6;
-    }
-  }
-
-  &__grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 2rem;
   }
 }
 
-.template-card {
-  display: flex;
-  flex-direction: column;
-  gap: 1.6rem;
-  width: 100%;
-  padding: 1.2rem;
-  border: 0.1rem solid #dedede;
-  border-radius: 1rem;
-  background: #fff;
-  color: #222;
-  text-align: left;
+// One row per template: thumbnail, name and description, radio on the right.
+.template-option {
+  position: relative;
+  display: grid;
+  grid-template-columns: 9.6rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1.4rem;
+  padding: 1rem;
+
+  border: 0.1rem solid var(--dash-line-strong);
+  border-radius: var(--dash-radius-md);
+  background: var(--dash-surface);
   cursor: pointer;
-  transition:
-    border-color 0.2s ease,
-    box-shadow 0.2s ease;
 
-  &:hover {
-    border-color: #999;
+  transition: transform 160ms var(--dash-ease-out);
+
+  &:active {
+    transform: scale(0.98);
   }
 
-  &:focus-visible {
-    outline: 0.2rem solid #555;
-    outline-offset: 0.3rem;
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      border-color: var(--dash-muted);
+    }
   }
 
-  &--selected {
-    border-color: #222;
-    box-shadow: 0 0 0 0.1rem #222;
+  &:has(.template-option__input:checked) {
+    border-color: var(--dash-ink);
+    box-shadow: inset 0 0 0 0.1rem var(--dash-ink);
   }
 
-  &__preview {
+  &:has(.template-option__input:focus-visible) {
+    outline: 0.2rem solid var(--dash-candle);
+    outline-offset: 0.2rem;
+  }
+
+  // Visually hidden; the whole row is the click target.
+  &__input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  &__thumb {
     position: relative;
+    aspect-ratio: 1200 / 630;
     overflow: hidden;
-    aspect-ratio: 16 / 9;
+    border-radius: var(--dash-radius-sm);
+    background: var(--dash-ink);
 
-    &-image {
+    img {
       object-fit: cover;
     }
   }
 
-  &__occasion {
-    color: #777;
-    font-size: 1rem;
-    letter-spacing: 0.2rem;
-    text-transform: uppercase;
-  }
-
-  &__preview-title {
-    max-width: 20rem;
-    color: #222;
-    font-family: var(--font-jakarta), sans-serif;
-    font-size: 2.4rem;
-    line-height: 1.2;
-  }
-
-  &__preview-caption {
-    color: #777;
-    font-size: 1.1rem;
-  }
-
-  &__preview-label {
-    position: absolute;
-    top: 1rem;
-    right: 1rem;
-    padding: 0.6rem 0.9rem;
-    border-radius: 0.4rem;
-    background: rgba(255, 255, 255, 0.85);
-    color: #444;
-    font-size: 1rem;
-  }
-
-  &__details {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 1.2rem;
-  }
-
-  &__info {
+  &__text {
     display: flex;
     flex-direction: column;
-    gap: 0.8rem;
-
-    h3 {
-      margin: 0;
-      font-size: 1.5rem;
-      font-weight: 600;
-    }
-
-    p {
-      margin: 0;
-      color: #777;
-      font-size: 1.2rem;
-      line-height: 1.7;
-    }
+    gap: 0.2rem;
+    min-width: 0;
   }
 
-  &__radio {
-    display: grid;
-    flex-shrink: 0;
-    width: 2rem;
-    height: 2rem;
-    margin-top: 0.1rem;
-    place-items: center;
-    border: 0.1rem solid #bbb;
-    border-radius: 50%;
-  }
-
-  &--selected &__radio {
-    border-color: #222;
-  }
-
-  &__radio-dot {
-    width: 1rem;
-    height: 1rem;
-    border-radius: 50%;
-    background: #222;
-  }
-
-  &__status {
-    align-self: flex-start;
-    color: #555;
-    font-size: 1.2rem;
+  &__name {
+    color: var(--dash-ink);
+    font-size: 1.5rem;
     font-weight: 600;
   }
 
-  @include respond(md) {
-    &__preview {
-      min-height: 18rem;
-      padding: 1.4rem;
-    }
-
-    &__preview-title {
-      font-size: 2rem;
-    }
+  &__description {
+    color: var(--dash-muted);
+    font-size: 1.3rem;
+    line-height: 1.5;
   }
 
-  @include respond(mds) {
-    &__grid {
-      grid-template-columns: 1fr;
-    }
+  &__radio {
+    width: 2rem;
+    height: 2rem;
+    margin-right: 0.4rem;
+    border: 0.15rem solid var(--dash-line-strong);
+    border-radius: 50%;
+    background: var(--dash-surface);
+  }
 
-    &__preview {
-      min-height: 22rem;
+  &:has(.template-option__input:checked) .template-option__radio {
+    border: 0.6rem solid var(--dash-ink);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+
+    &:active {
+      transform: none;
     }
   }
 }

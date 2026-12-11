@@ -1,63 +1,78 @@
-// @use "@/styles/variables" as *;
 @use "../../../../styles/mixin.scss" as *;
 @use "../../../../styles/variables.scss" as *;
 
 .create-page {
   width: 100%;
-//   max-width: 100rem;
-  margin: 0 auto;
-  padding: 3rem 0 6rem;
+  container: create-page / inline-size;
 
   &__header {
-    margin-bottom: 4rem;
-  }
-
-  &__eyebrow {
-    margin: 0 0 .5rem;
-    color: var(--color-paper-shadow);
-    font-size: 1.2rem;
-    font-weight: 600;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
+    margin-bottom: 3.2rem;
   }
 
   &__title {
     margin: 0;
-    color: var(--color-black);
-    font-size: clamp(3.2rem, 4vw, 4.8rem);
-    font-weight: 500;
-    line-height: 1;
-    letter-spacing: -0.05em;
+    color: var(--dash-ink);
+    font-size: 3rem;
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
     text-align: left;
+    overflow-wrap: break-word;
   }
 
   &__description {
-    max-width: 52rem;
-    margin: 1rem 0 0;
-    color: var(--color-black-light);
-    font-size: 1.6rem;
-    line-height: 1.7;
+    margin: 0.6rem 0 0;
+    color: var(--dash-muted);
+    font-size: 1.5rem;
+    line-height: 1.5;
   }
 
-  @include respond(md) {
-    padding: 2rem 0 4rem;
+  &__limit {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1.2rem;
+    max-width: 64rem;
+    padding: 3.2rem;
 
-    &__header {
-      margin-bottom: 3rem;
-    }
+    border: 0.1rem solid var(--dash-line);
+    border-radius: var(--dash-radius-md);
+    background: var(--dash-surface);
+  }
 
-    &__title {
-      font-size: 3.6rem;
-    }
+  &__limit-title {
+    margin: 0;
+    color: var(--dash-ink);
+    font-size: 1.9rem;
+    font-weight: 600;
+    line-height: 1.35;
+  }
 
-    &__description {
-      font-size: 1.5rem;
-    }
+  &__limit-text {
+    margin: 0 0 0.8rem;
+    color: var(--dash-muted);
+    font-size: 1.5rem;
+  }
+
+  &__limit-link {
+    @include pressable;
+
+    display: inline-flex;
+    align-items: center;
+    min-height: 4rem;
+    padding: 0 1.6rem;
+
+    border-radius: var(--dash-radius-sm);
+    background: var(--dash-ink);
+    color: var(--dash-surface);
+    font-size: 1.4rem;
+    font-weight: 600;
+    text-decoration: none;
   }
 
   @include respond(sm) {
     &__title {
-      font-size: 3rem;
+      font-size: 2.4rem;
     }
   }
 }

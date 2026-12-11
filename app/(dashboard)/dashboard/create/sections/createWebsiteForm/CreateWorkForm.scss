@@ -1,227 +1,315 @@
-@use "../../../../../../styles//mixin.scss" as *;
-@use "../../../../../../styles/variables.scss" as *;
+@use "../../../../../../styles/mixin" as *;
+@use "../../../../../../styles/variables" as *;
 
 .create-form {
-  display: flex;
-  flex-direction: column;
-  gap: 3rem;
-  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 56rem) minmax(0, 36rem);
+  align-items: start;
+  gap: 4.8rem;
 
-  &__error {
-    color: #d93025;
-    font-size: 1.4rem;
-    margin-top: 1rem;
+  &__fields {
+    display: flex;
+    flex-direction: column;
+    gap: 2.4rem;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
   }
 
   &__field {
     display: flex;
     flex-direction: column;
-    gap: 1rem;
+    gap: 0.8rem;
 
-    > label,
-    > .create-form__label {
-      color: #222;
+    label {
+      color: var(--dash-ink);
       font-size: 1.4rem;
       font-weight: 600;
     }
+  }
 
-    > input {
-      width: 100%;
-      min-height: 5rem;
-      padding: 1.4rem 1.6rem;
-      border: 0.1rem solid #dedede;
-      border-radius: 0.8rem;
-      background: #fff;
-      color: #222;
-      font: inherit;
-      font-size: 1.4rem;
-      transition: border-color 0.2s ease;
-      max-width: 64rem;
+  // Inputs stay at 16px or more so phones don't zoom in on focus.
+  input[type="text"] {
+    width: 100%;
+    min-height: 4.4rem;
+    padding: 0 1.4rem;
 
-      &::placeholder {
-        color: #999;
-      }
+    border: 0.1rem solid var(--dash-line-strong);
+    border-radius: var(--dash-radius-sm);
+    background: var(--dash-surface);
+    color: var(--dash-ink);
+    font-family: var(--dash-font);
+    font-size: max(16px, 1.6rem);
+    outline: none;
 
-      &:focus {
-        border-color: #222;
+    &::placeholder {
+      color: var(--dash-muted);
+      opacity: 0.75;
+    }
+
+    &:focus-visible {
+      border-color: var(--dash-ink);
+      outline: 0.2rem solid var(--dash-candle);
+      outline-offset: 0.2rem;
+    }
+
+    &:disabled {
+      background: var(--dash-canvas);
+    }
+  }
+
+  // The address input sits inside a box with the site's host in front.
+  &__url {
+    display: flex;
+    align-items: center;
+    min-height: 4.4rem;
+    padding-left: 1.4rem;
+
+    border: 0.1rem solid var(--dash-line-strong);
+    border-radius: var(--dash-radius-sm);
+    background: var(--dash-surface);
+
+    &:focus-within {
+      border-color: var(--dash-ink);
+      outline: 0.2rem solid var(--dash-candle);
+      outline-offset: 0.2rem;
+    }
+
+    input[type="text"] {
+      min-width: 0;
+      padding-left: 0.2rem;
+      border: 0;
+      background: transparent;
+
+      &:focus-visible {
         outline: none;
       }
     }
   }
 
-  &__url {
-    display: flex;
-    align-items: center;
-    min-height: 5rem;
+  &__url-host {
+    flex-shrink: 1;
+    min-width: 0;
     overflow: hidden;
-    border: 0.1rem solid #dedede;
-    border-radius: 0.8rem;
-    background: #fff;
-    max-width: 64rem;
-    transition: border-color 0.2s ease;
-
-    &:focus-within {
-      border-color: #222;
-    }
-
-    > span {
-      flex-shrink: 0;
-      padding-left: 1.6rem;
-      color: #777;
-      font-size: 1.3rem;
-      white-space: nowrap;
-    }
-
-    > input {
-      width: 100%;
-      min-width: 0;
-      min-height: 4.8rem;
-      padding: 1.2rem;
-      border: 0;
-      outline: none;
-      background: transparent;
-      color: #222;
-      font: inherit;
-      font-size: 1.4rem;
-      //   max-width: 64rem;
-    }
+    color: var(--dash-muted);
+    font-size: max(16px, 1.6rem);
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
+  // Keeps one line of height whatever it says, so the form never jumps.
   &__hint {
+    min-height: 2rem;
     margin: 0;
-    color: #777;
-    font-size: 1.2rem;
-    line-height: 1.6;
-  }
+    color: var(--dash-muted);
+    font-size: 1.3rem;
+    line-height: 1.5;
 
-  &__template {
-    display: flex;
-    align-items: center;
-    gap: 2rem;
-    padding: 2rem;
-    border: 0.1rem solid #dedede;
-    border-radius: 1rem;
-    background: #fff;
-    max-width: 64rem;
-
-    h2 {
-      margin: 0 0 0.8rem;
-      color: #222;
-      font-size: 1.6rem;
-      font-weight: 600;
+    &--error {
+      color: var(--dash-danger);
     }
 
-    p {
-      margin: 0;
-      color: #777;
-      font-size: 1.3rem;
-      line-height: 1.7;
+    &--success {
+      color: var(--dash-candle-ink);
     }
   }
 
-  &__template-preview {
-    display: grid;
-    flex-shrink: 0;
-    width: 8rem;
-    aspect-ratio: 3 / 4;
-    place-items: center;
-    border-radius: 0.6rem;
-    background: #f2ede2;
-    color: #222;
-    font-size: 1.2rem;
-    text-align: center;
+  &__hint-text {
+    animation: create-form-fade 150ms ease;
+  }
+
+  &__suggestion {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--dash-ink);
+    font: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 0.3rem;
+    cursor: pointer;
+  }
+
+  &__error {
+    margin: 0;
+    padding: 1.2rem 1.4rem;
+    border-radius: var(--dash-radius-sm);
+    background: var(--dash-danger-tint);
+    color: var(--dash-danger);
+    font-size: 1.4rem;
+    line-height: 1.5;
   }
 
   &__footer {
-    display: flex;
+    padding-top: 0.8rem;
+  }
+
+  // Both labels share one grid cell, so the button keeps its width when
+  // "Create website" becomes "Creating".
+  &__submit {
+    @include pressable;
+
+    display: inline-grid;
+    min-height: 4.4rem;
+    padding: 0 2rem;
+
+    border: 0;
+    border-radius: var(--dash-radius-sm);
+    background: var(--dash-ink);
+    color: var(--dash-surface);
+    font: inherit;
+    font-size: 1.5rem;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:disabled {
+      cursor: not-allowed;
+      opacity: 0.45;
+    }
+
+    &[data-pending="true"] {
+      cursor: progress;
+      opacity: 1;
+    }
+  }
+
+  &__submit-label {
+    grid-area: 1 / 1;
+    display: inline-flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 2rem;
-    padding-top: 1rem;
+    justify-content: center;
+    gap: 0.8rem;
+    transition:
+      opacity 200ms ease,
+      filter 200ms ease;
 
-    > p {
-      margin: 0;
-      color: #777;
-      font-size: 1.3rem;
-      line-height: 1.6;
-    }
-
-    > button {
-      min-height: 5rem;
-      padding: 1.4rem 2.8rem;
-      border: 0.1rem solid #222;
-      border-radius: 0.8rem;
-      background: #222;
-      color: #fff;
-      font: inherit;
-      font-size: 1.4rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition:
-        background 0.2s ease,
-        color 0.2s ease;
-
-      &:hover {
-        background: #fff;
-        color: #222;
-      }
-
-      &:disabled {
-        opacity: 0.5;
-        cursor: not-allowed;
-      }
+    &:last-child {
+      opacity: 0;
+      filter: blur(2px);
     }
   }
 
-  @include respond(md) {
-    gap: 2.4rem;
-
-    &__template {
-      gap: 1.6rem;
-      padding: 1.6rem;
+  &__submit[data-pending="true"] &__submit-label {
+    &:first-child {
+      opacity: 0;
+      filter: blur(2px);
     }
 
-    &__footer {
-      align-items: stretch;
-      flex-direction: column;
-
-      > button {
-        width: 100%;
-      }
+    &:last-child {
+      opacity: 1;
+      filter: none;
     }
   }
 
-  @include respond(sm) {
-    gap: 2rem;
+  &__spinner {
+    width: 1.4rem;
+    height: 1.4rem;
+    border: 0.2rem solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: create-form-spin 600ms linear infinite;
+  }
 
-    &__url {
-      > span {
-        padding-left: 1rem;
-        font-size: 1.1rem;
-      }
+  // Link preview, kept in view while the form is filled in.
+  &__aside {
+    position: sticky;
+    top: 0;
+    min-width: 0;
+  }
 
-      > input {
-        padding: 1rem;
-        font-size: 1.3rem;
-      }
+  &__aside-title {
+    margin: 0;
+    color: var(--dash-ink);
+    font-size: 1.5rem;
+    font-weight: 600;
+  }
+
+  &__aside-text {
+    margin: 0.4rem 0 1.6rem;
+    color: var(--dash-muted);
+    font-size: 1.3rem;
+    line-height: 1.5;
+  }
+
+  // Based on the space beside the sidebar, not the window.
+  @container create-page (max-width: 860px) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3.2rem;
+
+    &__aside {
+      position: static;
+      max-width: 40rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &__hint-text {
+      animation: none;
     }
 
-    &__template {
-      align-items: flex-start;
-      gap: 1.2rem;
-      padding: 1.2rem;
-
-      h2 {
-        font-size: 1.4rem;
-      }
-
-      p {
-        font-size: 1.2rem;
-      }
+    &__submit-label {
+      transition: none;
     }
 
-    &__template-preview {
-      width: 6.5rem;
+    &__spinner {
+      animation-duration: 1.5s;
     }
+  }
+}
+
+// Mock of a messaging-app link card: image on top, title and address below.
+.share-card {
+  overflow: hidden;
+  border: 0.1rem solid var(--dash-line);
+  border-radius: var(--dash-radius-md);
+  background: var(--dash-surface);
+
+  &__image {
+    position: relative;
+    aspect-ratio: 1200 / 630;
+    background: var(--dash-ink);
+
+    img {
+      object-fit: cover;
+    }
+  }
+
+  &__body {
+    padding: 1.2rem 1.4rem 1.4rem;
+    border-top: 0.1rem solid var(--dash-line);
+  }
+
+  &__title {
+    margin: 0;
+    color: var(--dash-ink);
+    font-size: 1.5rem;
+    font-weight: 600;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+
+    &[data-empty="true"] {
+      color: var(--dash-muted);
+      font-weight: 400;
+    }
+  }
+
+  &__url {
+    margin: 0.2rem 0 0;
+    color: var(--dash-muted);
+    font-size: 1.3rem;
+    overflow-wrap: anywhere;
+  }
+}
+
+@keyframes create-form-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes create-form-spin {
+  to {
+    transform: rotate(360deg);
   }
 }

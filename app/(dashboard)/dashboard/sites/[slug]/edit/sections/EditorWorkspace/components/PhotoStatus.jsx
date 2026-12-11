@@ -1,29 +1,17 @@
-
 "use client";
 
-export default function PhotoStatus({
-  isLoading,
-  isUploading,
-  message,
-  error,
-}) {
+export default function PhotoStatus({ isLoading, message, error }) {
+  if (error) {
+    return (
+      <p className="photo-manager__status photo-manager__status--error" role="alert">
+        {error}
+      </p>
+    );
+  }
+
   return (
-    <>
-      {isUploading && (
-        <p role="status">Uploading photos...</p>
-      )}
-
-      {isLoading && (
-        <p role="status">Loading saved photos...</p>
-      )}
-
-      {message && (
-        <p role="status">{message}</p>
-      )}
-
-      {error && (
-        <p role="alert">{error}</p>
-      )}
-    </>
+    <p className="photo-manager__status" role="status">
+      {isLoading ? "Loading photos…" : message}
+    </p>
   );
 }

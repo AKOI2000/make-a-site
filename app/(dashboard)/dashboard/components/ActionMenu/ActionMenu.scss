@@ -1,0 +1,114 @@
+@use "../../../../../styles/mixin" as *;
+
+.action-menu {
+  position: relative;
+
+  &__button {
+    @include pressable;
+
+    display: inline-grid;
+    place-items: center;
+    width: 3.6rem;
+    height: 3.6rem;
+    padding: 0;
+
+    border: 0.1rem solid var(--dash-line-strong);
+    border-radius: var(--dash-radius-sm);
+    background: var(--dash-surface);
+    color: var(--dash-ink);
+    cursor: pointer;
+
+    @media (hover: hover) and (pointer: fine) {
+      &:hover {
+        border-color: var(--dash-muted);
+      }
+    }
+
+    &[aria-expanded="true"] {
+      background: var(--dash-canvas);
+    }
+
+    svg {
+      width: 1.6rem;
+      height: 1.6rem;
+      fill: currentColor;
+    }
+  }
+
+  // Grows from the corner nearest the button.
+  &__menu {
+    position: absolute;
+    z-index: 30;
+    top: calc(100% + 0.4rem);
+    min-width: 20rem;
+    padding: 0.4rem;
+
+    border: 0.1rem solid var(--dash-line);
+    border-radius: var(--dash-radius-md);
+    background: var(--dash-surface);
+    box-shadow: var(--dash-shadow);
+
+    transition:
+      opacity 150ms var(--dash-ease-out),
+      transform 150ms var(--dash-ease-out);
+
+    @starting-style {
+      opacity: 0;
+      transform: scale(0.97);
+    }
+
+    &[hidden] {
+      display: none;
+    }
+
+    &--start {
+      left: 0;
+      transform-origin: top left;
+    }
+
+    &--end {
+      right: 0;
+      transform-origin: top right;
+    }
+  }
+
+  &__item {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-height: 3.6rem;
+    padding: 0 1rem;
+
+    border: 0;
+    border-radius: var(--dash-radius-sm);
+    background: transparent;
+    color: var(--dash-ink);
+    font: inherit;
+    font-size: 1.4rem;
+    text-align: left;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      background: var(--dash-canvas);
+      outline: none;
+    }
+
+    &--danger {
+      color: var(--dash-danger);
+
+      &:hover,
+      &:focus-visible {
+        background: var(--dash-danger-tint);
+      }
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &__menu {
+      transition: none;
+    }
+  }
+}

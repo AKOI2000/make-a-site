@@ -5,13 +5,32 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { useState } from "react";
-import { websiteKeys } from "@/app/lib/query-keys";
+import { useEffect, useRef, useState } from "react";
+import { assetsQueryOptions } from "./asset-query";
+import { useEditor } from "../../editor-context";
 import "./PhotoManager.scss";
 
 import PhotoUpload from "./components/PhotoUpload";
 import PhotoCard from "./components/PhotoCard";
 import PhotoStatus from "./components/PhotoStatus";
+import PendingPhoto from "./components/PendingPhoto";
+import { uploadWithProgress } from "./components/upload-with-progress";
+
+const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const MAX_FILE_SIZE = 10 * 1024 * 1024;
+// One at a time: the server adds photos in a serializable transaction (to
+// enforce the photo limit), and parallel uploads collided there.
+const UPLOAD_CONCURRENCY = 1;
+
+function getFileError(file) {
+  if (!ACCEPTED_TYPES.includes(file.type)) return "Only JPEG, PNG or WebP photos can be added.";
+  if (file.size === 0 || file.size > MAX_FILE_SIZE) return "This photo is over 10 MB.";
+  return "";
+}
+
+function normaliseAsset(asset) {
+  return { ...asset, caption: asset.caption ?? "", altText: asset.altText ?? "" };
+}
 
 export default function PhotoManager({
   websiteId,
@@ -21,48 +40,46 @@ export default function PhotoManager({
   allowMultiple = true,
 }) {
   const queryClient = useQueryClient();
+  const { bumpPreview } = useEditor();
   const [savingAssetId, setSavingAssetId] = useState(null);
   const [replacingAssetId, setReplacingAssetId] = useState(null);
   const [deletingAssetId, setDeletingAssetId] = useState(null);
   const [selectingAssetId, setSelectingAssetId] = useState(null);
   const [message, setMessage] = useState("");
   const [localError, setLocalError] = useState("");
+  // Photos on their way up, shown as tiles: waiting, uploading, processing
+  // or failed. Files and local previews live in refs, keyed by tile.
+  const [pending, setPending] = useState([]);
+  const [batch, setBatch] = useState({ total: 0, done: 0, settled: 0 });
+  const filesRef = useRef(new Map());
+  const queueRef = useRef([]);
+  const activeCountRef = useRef(0);
+  const batchRef = useRef({ total: 0, done: 0, settled: 0 });
+  // assetId -> local object URL, shown until the stored photo has loaded.
+  // The ref copy is only for revoking them on unmount.
+  const [localPreviews, setLocalPreviews] = useState({});
+  const localPreviewsRef = useRef(new Map());
+
+  useEffect(() => {
+    const files = filesRef.current;
+    const previews = localPreviewsRef.current;
+
+    return () => {
+      files.forEach(({ previewUrl }) => previewUrl && URL.revokeObjectURL(previewUrl));
+      previews.forEach((url) => URL.revokeObjectURL(url));
+    };
+  }, []);
 
   const isFinalPhotograph = sectionId === "final-photograph";
 
-  const queryKey =
-    websiteId && sectionId
-      ? websiteKeys.assets(websiteId, sectionId)
-      : ["website", websiteId, "assets", sectionId];
-
-  const assetQuery = useQuery({
-    queryKey,
-    enabled: Boolean(websiteId && sectionId),
-    staleTime: 30 * 1000,
-    gcTime: 5 * 60 * 1000,
-    queryFn: async () => {
-      const response = await fetch(
-        `/api/websites/${encodeURIComponent(websiteId)}/assets?sectionId=${encodeURIComponent(sectionId)}`,
-      );
-
-      const result = await response.json();
-
-      if (!response.ok) {
-        throw new Error(
-          result.message || "The uploaded photos could not be retrieved.",
-        );
-      }
-
-      return (result.assets ?? []).map((asset) => ({
-        ...asset,
-        caption: asset.caption ?? "",
-        altText: asset.altText ?? "",
-      }));
-    },
-  });
+  const queryOptions = assetsQueryOptions(websiteId, sectionId);
+  const { queryKey } = queryOptions;
+  const assetQuery = useQuery(queryOptions);
 
   const assets = assetQuery.data ?? [];
-  const showUpload = allowMultiple || assets.length === 0;
+  const activePending = pending.filter((item) => item.phase !== "error");
+  const isUploading = activePending.length > 0;
+  const showUpload = allowMultiple || (assets.length === 0 && !isUploading);
 
   const encodedWebsiteId = encodeURIComponent(websiteId ?? "");
   const encodedSectionId = encodeURIComponent(sectionId);
@@ -71,8 +88,12 @@ export default function PhotoManager({
     const baseUrl =
       `/api/websites/${encodedWebsiteId}/assets/${encodeURIComponent(asset.id)}`;
 
-    return asset.previewVersion
-      ? `${baseUrl}?sectionId=${encodedSectionId}&v=${asset.previewVersion}`
+    // The version changes whenever the photo does, so the browser can keep
+    // a copy instead of downloading every photo on each visit.
+    const version = asset.version;
+
+    return version
+      ? `${baseUrl}?sectionId=${encodedSectionId}&v=${version}`
       : `${baseUrl}?sectionId=${encodedSectionId}`;
   }
 
@@ -127,7 +148,8 @@ export default function PhotoManager({
             : item,
         ),
       );
-      setMessage("Photo details saved successfully.");
+      setMessage("Photo details saved.");
+      bumpPreview();
       setLocalError("");
     },
     onError: (error) => {
@@ -153,7 +175,8 @@ export default function PhotoManager({
       queryClient.setQueryData(queryKey, (current = []) =>
         current.filter((item) => item.id !== deletedId),
       );
-      setMessage("Photo deleted successfully.");
+      setMessage("Photo deleted.");
+      bumpPreview();
       setLocalError("");
     },
     onError: (error) => {
@@ -177,7 +200,7 @@ export default function PhotoManager({
         throw new Error(result.message || "The photo could not be replaced.");
       }
 
-      return result.asset ?? { ...asset, previewVersion: Date.now() };
+      return result.asset ?? asset;
     },
     onSuccess: (updatedAsset, { asset }) => {
       queryClient.setQueryData(queryKey, (current = []) =>
@@ -188,14 +211,12 @@ export default function PhotoManager({
                 ...updatedAsset,
                 caption: updatedAsset.caption ?? item.caption ?? "",
                 altText: updatedAsset.altText ?? item.altText ?? "",
-                previewVersion: Date.now(),
               }
             : item,
         ),
       );
-      setMessage(
-        "Photo replaced successfully. Its caption and alt text were kept.",
-      );
+      setMessage("Photo replaced. Its caption and alt text were kept.");
+      bumpPreview();
       setLocalError("");
     },
     onError: (error) => {
@@ -235,106 +256,157 @@ export default function PhotoManager({
     }
   }
 
-  async function handleUpload(event) {
-    const input = event.target;
-    const files = Array.from(input.files ?? []);
+  function updatePending(key, patch) {
+    setPending((current) =>
+      current.map((item) => (item.key === key ? { ...item, ...patch } : item)),
+    );
+  }
+
+  function removePending(key, { revoke = true } = {}) {
+    const entry = filesRef.current.get(key);
+    if (revoke && entry?.previewUrl) URL.revokeObjectURL(entry.previewUrl);
+    filesRef.current.delete(key);
+    setPending((current) => current.filter((item) => item.key !== key));
+  }
+
+  function updateBatch(patch) {
+    batchRef.current = { ...batchRef.current, ...patch };
+    setBatch(batchRef.current);
+  }
+
+  // Called when an upload settles. Once the queue is empty, says how it went.
+  function finishIfIdle() {
+    if (activeCountRef.current > 0 || queueRef.current.length > 0) return;
+
+    const { done } = batchRef.current;
+    if (done > 0) setMessage(`${done} ${done === 1 ? "photo" : "photos"} added.`);
+    updateBatch({ total: 0, done: 0, settled: 0 });
+  }
+
+  async function runUpload(key) {
+    const entry = filesRef.current.get(key);
+    if (!entry) return;
+
+    updatePending(key, { phase: "uploading", progress: 0, error: "" });
+
+    const formData = new FormData();
+    formData.append("file", entry.file);
+    formData.append("sectionId", sectionId);
+
+    try {
+      const { ok, body } = await uploadWithProgress(
+        `/api/websites/${encodedWebsiteId}/assets`,
+        formData,
+        {
+          onProgress: (progress) => updatePending(key, { progress }),
+          onSent: () => updatePending(key, { phase: "processing", progress: 1 }),
+        },
+      );
+
+      if (!ok || !body.asset) {
+        throw new Error(body.message || "This photo could not be uploaded.");
+      }
+
+      const asset = normaliseAsset(body.asset);
+
+      // The card shows the local copy until the stored photo arrives.
+      if (entry.previewUrl) {
+        localPreviewsRef.current.set(asset.id, entry.previewUrl);
+        setLocalPreviews((current) => ({ ...current, [asset.id]: entry.previewUrl }));
+      }
+      queryClient.setQueryData(queryKey, (current = []) => [...current, asset]);
+      removePending(key, { revoke: false });
+      updateBatch({
+        done: batchRef.current.done + 1,
+        settled: batchRef.current.settled + 1,
+      });
+      bumpPreview();
+    } catch (uploadError) {
+      updatePending(key, {
+        phase: "error",
+        error:
+          uploadError.message === "Network error"
+            ? "The connection dropped before this photo finished uploading."
+            : uploadError.message,
+        canRetry: true,
+      });
+      updateBatch({ settled: batchRef.current.settled + 1 });
+    }
+  }
+
+  function pumpQueue() {
+    while (activeCountRef.current < UPLOAD_CONCURRENCY && queueRef.current.length > 0) {
+      const key = queueRef.current.shift();
+      activeCountRef.current += 1;
+
+      runUpload(key).finally(() => {
+        activeCountRef.current -= 1;
+        pumpQueue();
+        finishIfIdle();
+      });
+    }
+  }
+
+  function enqueue(keys) {
+    if (keys.length === 0) return;
+    queueRef.current.push(...keys);
+    updateBatch({ total: batchRef.current.total + keys.length });
+    pumpQueue();
+  }
+
+  function handleUpload(fileList) {
+    let files = Array.from(fileList ?? []);
 
     if (files.length === 0) return;
 
     setLocalError("");
     setMessage("");
 
-    if (!allowMultiple && files.length > 1) {
-      setLocalError("Please select only one image.");
-      input.value = "";
-      return;
-    }
+    if (!allowMultiple) {
+      if (assets.length > 0 || isUploading) {
+        setLocalError("Delete the current photograph before adding another.");
+        return;
+      }
 
-    if (!allowMultiple && assets.length > 0) {
-      setLocalError("Delete the existing image before uploading another.");
-      input.value = "";
-      return;
-    }
-
-    if (
-      files.some(
-        (file) =>
-          !["image/jpeg", "image/png", "image/webp"].includes(file.type),
-      )
-    ) {
-      setLocalError("Please select JPEG, PNG or WebP images only.");
-      input.value = "";
-      return;
-    }
-
-    if (files.some((file) => file.size === 0 || file.size > 10 * 1024 * 1024)) {
-      setLocalError("Each image must be between 1 byte and 10 MB.");
-      input.value = "";
-      return;
-    }
-
-    const uploadResults = [];
-    let uploadedCount = 0;
-    let failedCount = 0;
-
-    for (const file of files) {
-      const formData = new FormData();
-      formData.append("file", file);
-      formData.append("sectionId", sectionId);
-
-      try {
-        const response = await fetch(
-          `/api/websites/${encodedWebsiteId}/assets`,
-          {
-            method: "POST",
-            body: formData,
-          },
-        );
-
-        const result = await response.json();
-
-        if (!response.ok) {
-          failedCount += 1;
-          setLocalError(
-            result.message || "One or more photos could not be uploaded.",
-          );
-          continue;
-        }
-
-        if (result.asset) {
-          uploadResults.push({
-            ...result.asset,
-            caption: result.asset.caption ?? "",
-            altText: result.asset.altText ?? "",
-          });
-
-          uploadedCount += 1;
-        }
-      } catch (uploadError) {
-        console.error("Photo upload failed:", uploadError);
-        failedCount += 1;
+      if (files.length > 1) {
+        setLocalError("Only the first photo was added. This section shows one photograph.");
+        files = files.slice(0, 1);
       }
     }
 
-    if (uploadResults.length > 0) {
-      queryClient.setQueryData(queryKey, (current = []) => [
-        ...current,
-        ...uploadResults,
-      ]);
-    }
+    const newItems = files.map((file) => {
+      const key = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      const error = getFileError(file);
+      const previewUrl = ACCEPTED_TYPES.includes(file.type) ? URL.createObjectURL(file) : "";
 
-    if (uploadedCount > 0 && failedCount === 0) {
-      setMessage(
-        `${uploadedCount} ${uploadedCount === 1 ? "photo" : "photos"} uploaded successfully.`,
-      );
-      setLocalError("");
-    } else if (uploadedCount > 0) {
-      setMessage(`${uploadedCount} photo(s) uploaded. Some uploads failed.`);
-    } else if (failedCount === 0) {
-      setLocalError("No photos were uploaded.");
-    }
+      filesRef.current.set(key, { file, previewUrl });
 
-    input.value = "";
+      return {
+        key,
+        name: file.name,
+        previewUrl,
+        phase: error ? "error" : "waiting",
+        progress: 0,
+        error,
+        canRetry: false,
+      };
+    });
+
+    setPending((current) => [...current, ...newItems]);
+    enqueue(newItems.filter((item) => item.phase === "waiting").map((item) => item.key));
+  }
+
+  function handleRetry(key) {
+    updatePending(key, { phase: "waiting", progress: 0, error: "" });
+    enqueue([key]);
+  }
+
+  function handleLocalPreviewDone(assetId) {
+    const url = localPreviewsRef.current.get(assetId);
+    if (!url) return;
+    localPreviewsRef.current.delete(assetId);
+    URL.revokeObjectURL(url);
+    setLocalPreviews(({ [assetId]: _done, ...rest }) => rest);
   }
 
   async function handleReplace(asset, event) {
@@ -395,77 +467,88 @@ export default function PhotoManager({
     );
   }
 
+  const isLoadingList = assetQuery.isLoading && !assets.length;
+
   return (
-    <section className="photo-manager">
-      <h3>
-        {isFinalPhotograph ? "Choose a photograph" : "Memory Wall photos"}
-      </h3>
-
-      <p>
-        {isFinalPhotograph
-          ? "Upload a photograph and select the one you want to use in the Final Photograph section."
-          : "Upload the photos you want to include in the birthday website. JPEG, PNG and WebP images are supported, up to 10 MB each."}
-      </p>
-
+    <section className="photo-manager" aria-label={isFinalPhotograph ? "Photograph" : "Photos"}>
       {showUpload && (
         <PhotoUpload
-          isUploading={assetQuery.isFetching}
-          isLoading={assetQuery.isLoading && !assets.length}
+          id={`photo-upload-${sectionId}`}
+          isLoading={isLoadingList}
           onUpload={handleUpload}
           multiple={allowMultiple}
+          label={isFinalPhotograph ? "Add a photograph" : "Add photos"}
         />
       )}
 
       <PhotoStatus
-        isLoading={assetQuery.isLoading && !assets.length}
-        isUploading={assetQuery.isFetching && !assetQuery.isLoading}
-        message={message}
+        isLoading={isLoadingList}
+        message={
+          isUploading && batch.total > 1
+            ? `Uploading photos: ${batch.settled} of ${batch.total} done`
+            : message
+        }
         error={localError || assetQuery.error?.message || ""}
       />
 
-      {!assetQuery.isLoading && assets.length === 0 && (
-        <p>You have not uploaded any photos yet.</p>
+      {!assetQuery.isLoading && assets.length === 0 && pending.length === 0 && (
+        <p className="photo-manager__empty">
+          {isFinalPhotograph
+            ? "No photograph yet. Add one, then choose it below."
+            : "No photos yet."}
+        </p>
       )}
 
-      {assets.length > 0 && (
-        <div className="photo-manager__grid">
-          {assets.map((asset) => (
-            <div key={asset.id}>
-              {isFinalPhotograph && (
-                <p>
-                  {selectedAssetId === asset.id ? "Currently selected" : ""}
-                </p>
-              )}
+      {(assets.length > 0 || pending.length > 0) && (
+        <ul className="photo-manager__grid">
+          {assets.map((asset) => {
+            const isSelected = selectedAssetId === asset.id;
 
-              <PhotoCard
-                asset={asset}
-                imageUrl={getAssetUrl(asset)}
-                isSaving={savingAssetId === asset.id}
-                isReplacing={replacingAssetId === asset.id}
-                isDeleting={deletingAssetId === asset.id}
-                isBusy={isBusy(asset.id)}
-                onFieldChange={handleFieldChange}
-                onSave={handleSaveAsset}
-                onReplace={handleReplace}
-                onDelete={handleDelete}
-              />
+            return (
+              <li key={asset.id} className="photo-manager__cell" data-selected={isFinalPhotograph && isSelected}>
+                <PhotoCard
+                  asset={asset}
+                  imageUrl={getAssetUrl(asset)}
+                  placeholderUrl={localPreviews[asset.id]}
+                  onImageLoad={handleLocalPreviewDone}
+                  isSaving={savingAssetId === asset.id}
+                  isReplacing={replacingAssetId === asset.id}
+                  isDeleting={deletingAssetId === asset.id}
+                  isBusy={isBusy(asset.id)}
+                  onFieldChange={handleFieldChange}
+                  onSave={handleSaveAsset}
+                  onReplace={handleReplace}
+                  onDelete={handleDelete}
+                />
 
-              {isFinalPhotograph && (
-                <button
-                  type="button"
-                  disabled={Boolean(selectingAssetId) || isBusy(asset.id)}
-                  onClick={() => handleSelectAsset(asset)}
-                >
-                  {selectingAssetId === asset.id
-                    ? "Saving selection..."
-                    : selectedAssetId === asset.id
-                      ? "Selected photo"
-                      : "Use this photo"}
-                </button>
-              )}
-            </div>
+                {isFinalPhotograph && (
+                  <button
+                    type="button"
+                    className="photo-manager__select"
+                    aria-pressed={isSelected}
+                    disabled={Boolean(selectingAssetId) || isBusy(asset.id)}
+                    onClick={() => handleSelectAsset(asset)}
+                  >
+                    {selectingAssetId === asset.id
+                      ? "Saving…"
+                      : isSelected
+                        ? "Shown in the final section"
+                        : "Use this photo"}
+                  </button>
+                )}
+              </li>
+            );
+          })}
+
+          {pending.map((item) => (
+            <PendingPhoto
+              key={item.key}
+              item={item}
+              onRetry={() => handleRetry(item.key)}
+              onDismiss={() => removePending(item.key)}
+            />
           ))}
-        </div>
+        </ul>
       )}
     </section>
   );

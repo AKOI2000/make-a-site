@@ -1,37 +1,33 @@
 import { notFound, redirect } from "next/navigation";
 import { getSession } from "@/app/lib/auth-sessions";
 import { getUserWebsiteBySlug } from "@/lib/data/websites";
-import { getTemplateById } from "@/lib/templates/registry";
-import EditorHeader from "./sections/EditorHeader/EditorHeader";
-import EditorWorkspace from "./sections/EditorWorkspace/EditorWorkspace";
+import { getDefaultSections, getTemplateById } from "@/lib/templates/registry";
+import EditorShell from "./EditorShell";
 import "./edit.scss";
+
+export const metadata = {
+  title: "Edit website",
+};
 
 export default async function EditWebsitePage({ params }) {
   const session = await getSession();
   const id = session?.user?.id;
-  if (!session?.user?.id) {
+
+  if (!id) {
     redirect("/signin");
   }
 
   const { slug } = await params;
-
   const website = await getUserWebsiteBySlug(id, slug);
 
-  if (!website) {
+  if (!website || !getTemplateById(website.templateId)) {
     notFound();
   }
 
-  const template = getTemplateById(website.templateId);
+  const sections =
+    Array.isArray(website.sections) && website.sections.length > 0
+      ? website.sections
+      : getDefaultSections(website.templateId);
 
-  if (!template) {
-    notFound();
-  }
-
-  return (
-    <div className="website-editor">
-      <EditorHeader website={website} />
-
-      <EditorWorkspace website={website} />
-    </div>
-  );
+  return <EditorShell website={website} sections={sections} />;
 }

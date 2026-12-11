@@ -1,7 +1,7 @@
-
 "use client";
 
 import Image from "next/image";
+import { useState } from "react";
 
 export default function PhotoCard({
   asset,
@@ -14,91 +14,99 @@ export default function PhotoCard({
   onReplace,
   onDelete,
   isBusy,
+  placeholderUrl,
+  onImageLoad,
 }) {
+  // Which URL has finished loading; a new URL (after a replace) starts over.
+  const [loadedUrl, setLoadedUrl] = useState(null);
+  const isLoaded = loadedUrl === imageUrl;
+
   return (
-    <figure className="photo-manager__item">
-      <Image
-        key={imageUrl}
-        src={imageUrl}
-        alt={asset.altText || asset.caption || ""}
-        width={600}
-        height={400}
-        unoptimized
-        style={{
-          width: "100%",
-          height: "auto",
-          objectFit: "cover",
-        }}
-      />
-
-      <div className="photo-manager__fields">
-        <label htmlFor={`caption-${asset.id}`}>
-          Photo caption
-        </label>
-
-        <input
-          id={`caption-${asset.id}`}
-          type="text"
-          value={asset.caption}
-          placeholder="e.g. Our favourite memory"
-          maxLength={300}
-          disabled={isBusy}
-          onChange={(event) =>
-            onFieldChange(asset.id, "caption", event.target.value)
-          }
+    <figure className="photo-card">
+      <div className="photo-card__image" data-loaded={isLoaded}>
+        {/* Just uploaded: show the copy from this device until ours arrives. */}
+        {placeholderUrl && !isLoaded && (
+          <Image src={placeholderUrl} alt="" fill sizes="24rem" unoptimized />
+        )}
+        <Image
+          key={imageUrl}
+          className="photo-card__photo"
+          src={imageUrl}
+          alt={asset.altText || asset.caption || ""}
+          fill
+          sizes="24rem"
+          unoptimized
+          onLoad={() => {
+            setLoadedUrl(imageUrl);
+            onImageLoad?.(asset.id);
+          }}
+          onError={() => setLoadedUrl(imageUrl)}
         />
-
-        <label htmlFor={`alt-${asset.id}`}>
-          Image alt text <span>(optional)</span>
-        </label>
-
-        <input
-          id={`alt-${asset.id}`}
-          type="text"
-          value={asset.altText}
-          placeholder="Describe the photo for screen readers"
-          maxLength={300}
-          disabled={isBusy}
-          onChange={(event) =>
-            onFieldChange(asset.id, "altText", event.target.value)
-          }
-        />
-
-        <button
-          type="button"
-          disabled={isBusy}
-          onClick={() => onSave(asset)}
-        >
-          {isSaving ? "Saving..." : "Save photo details"}
-        </button>
-
-        <label
-          className="photo-manager__replace"
-          htmlFor={`replace-${asset.id}`}
-          aria-disabled={isBusy}
-        >
-          {isReplacing ? "Replacing..." : "Replace photo"}
-        </label>
-
-        <input
-          className="photo-manager__replace-input"
-          id={`replace-${asset.id}`}
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          disabled={isBusy}
-          onChange={(event) => onReplace(asset, event)}
-        />
-
-        <button
-          type="button"
-          disabled={isBusy}
-          onClick={() => onDelete(asset)}
-        >
-          {isDeleting ? "Deleting..." : "Delete photo"}
-        </button>
       </div>
 
-      {asset.caption && <figcaption>{asset.caption}</figcaption>}
+      <div className="photo-card__fields">
+        <label className="section-editor__label" htmlFor={`caption-${asset.id}`}>
+          Caption
+        </label>
+        <input
+          id={`caption-${asset.id}`}
+          className="section-editor__control"
+          type="text"
+          value={asset.caption}
+          placeholder="Our favourite memory"
+          maxLength={300}
+          onChange={(event) => onFieldChange(asset.id, "caption", event.target.value)}
+        />
+
+        <label className="section-editor__label" htmlFor={`alt-${asset.id}`}>
+          Description for screen readers <span>(optional)</span>
+        </label>
+        <input
+          id={`alt-${asset.id}`}
+          className="section-editor__control"
+          type="text"
+          value={asset.altText}
+          placeholder="What's in the photo"
+          maxLength={300}
+          onChange={(event) => onFieldChange(asset.id, "altText", event.target.value)}
+        />
+
+        <div className="photo-card__actions">
+          <button
+            type="button"
+            className="section-editor__button"
+            disabled={isBusy}
+            onClick={() => onSave(asset)}
+          >
+            {isSaving ? "Saving…" : "Save details"}
+          </button>
+
+          <label
+            className="section-editor__button"
+            htmlFor={`replace-${asset.id}`}
+            aria-disabled={isBusy}
+          >
+            {isReplacing ? "Replacing…" : "Replace"}
+          </label>
+          <input
+            className="photo-card__replace-input"
+            id={`replace-${asset.id}`}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            disabled={isBusy}
+            onChange={(event) => onReplace(asset, event)}
+          />
+
+          <button
+            type="button"
+            className="section-editor__button section-editor__button--danger"
+            disabled={isBusy}
+            onClick={() => onDelete(asset)}
+          >
+            {isDeleting ? "Deleting…" : "Delete"}
+          </button>
+        </div>
+      </div>
     </figure>
   );
 }

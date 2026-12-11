@@ -1,14 +1,18 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { assetsQueryOptions } from "./asset-query";
 
 import {
   envelope as defaultEnvelope,
   finalPhotograph as defaultFinalPhotograph,
 } from "@/app/lib/content";
+import { SITE_URL } from "@/lib/site";
+import CopyLinkButton from "@/app/(dashboard)/dashboard/components/CopyLinkButton/CopyLinkButton";
 
+import { useEditor } from "../../editor-context";
 import { saveWebsiteSections } from "./section-actions";
-
 import {
   saveIntroduction,
   saveEnvelope,
@@ -21,471 +25,486 @@ import GuestbookSettings from "./components/GuestbookSettings";
 
 import "./SectionControls.scss";
 
-const MAX_EDITOR_TEXT_LENGTH = 800;
+const MAX_TEXT = 800;
+const FINAL_LINE_1_MAX = 24;
+const FINAL_LINE_2_MAX = 46;
 
 function getObject(value) {
-  return value && typeof value === "object" && !Array.isArray(value)
-    ? value
-    : {};
+  return value && typeof value === "object" && !Array.isArray(value) ? value : {};
 }
 
 export default function SectionControls({
   websiteId,
+  slug,
   initialSections,
   initialContent,
   initialGuestbookEmail = "",
   initialGuestbook = null,
+  isPublished = false,
 }) {
+  const { save, savingKeys } = useEditor();
+
   const [sections, setSections] = useState(() =>
     [...initialSections].sort((a, b) => a.order - b.order),
   );
+  const [openIds, setOpenIds] = useState(() => new Set(["intro"]));
+  const [fieldErrors, setFieldErrors] = useState({});
+  const blockRefs = useRef(new Map());
+  const [guestbook, setGuestbook] = useState(initialGuestbook);
 
-  const [introMessage, setIntroMessage] = useState(
-    initialContent?.intro?.message ?? "",
-  );
+  // Reads the photo list PhotoManager loads, for the block summary.
+  const memoriesQuery = useQuery(assetsQueryOptions(websiteId, "memories"));
 
-  const [guestbookEmail, setGuestbookEmail] = useState(
-    initialGuestbookEmail,
-  );
-
+  const [introMessage, setIntroMessage] = useState(initialContent?.intro?.message ?? "");
+  const [guestbookEmail, setGuestbookEmail] = useState(initialGuestbookEmail);
   const [letterParagraphs, setLetterParagraphs] = useState(() => {
-    const savedParagraphs = initialContent?.envelope?.paragraphs;
-
-    return Array.isArray(savedParagraphs) && savedParagraphs.length === 2
-      ? [...savedParagraphs]
+    const saved = initialContent?.envelope?.paragraphs;
+    return Array.isArray(saved) && saved.length === 2
+      ? [...saved]
       : [...defaultEnvelope.paragraphs];
   });
-
-  const [finalPhotoContent, setFinalPhotoContent] = useState(() => ({
+  const [finalPhoto, setFinalPhoto] = useState(() => ({
     ...defaultFinalPhotograph,
     ...getObject(initialContent?.finalPhotograph),
   }));
 
-  const [isPending, startTransition] = useTransition();
-  const [saveError, setSaveError] = useState("");
-  const [saveStatus, setSaveStatus] = useState("");
+  // What the server last confirmed for each field, so leaving a field
+  // without changing it does not save (or reload the preview).
+  const [lastSaved] = useState(() => {
+    const final = { ...defaultFinalPhotograph, ...getObject(initialContent?.finalPhotograph) };
+    const paragraphs = initialContent?.envelope?.paragraphs;
 
-  function save(action, value, successMessage) {
-    setSaveError("");
-    setSaveStatus("Saving changes...");
+    return new Map([
+      ["intro", JSON.stringify((initialContent?.intro?.message ?? "").trim())],
+      ["envelope", JSON.stringify({ paragraphs: Array.isArray(paragraphs) && paragraphs.length === 2 ? paragraphs.map((p) => p.trim()) : null })],
+      ["final-photograph", JSON.stringify({ line1: (final.line1 ?? "").trim(), line2: (final.line2 ?? "").trim(), imageAssetId: final.imageAssetId ?? null })],
+      ["guestbook-email", JSON.stringify(initialGuestbookEmail.trim())],
+    ]);
+  });
 
-    startTransition(async () => {
-      try {
-        const result = await action(websiteId, value);
+  function saveIfChanged(key, value, task, options) {
+    const snapshot = JSON.stringify(value);
+    if (lastSaved.get(key) === snapshot) return;
 
-        if (result?.error) {
-          setSaveError(result.error);
-          setSaveStatus("");
-          return;
-        }
-
-        setSaveError("");
-        setSaveStatus(successMessage);
-      } catch (error) {
-        console.error("Failed to save website changes:", error);
-
-        setSaveError(
-          error instanceof Error
-            ? error.message
-            : "Couldn't save your changes. Please try again.",
-        );
-
-        setSaveStatus("");
-      }
+    save(key, task, options).then((result) => {
+      if (!result?.error) lastSaved.set(key, snapshot);
     });
   }
 
-  function saveSections(nextSections) {
-    setSaveError("");
-    setSaveStatus("Saving changes...");
+  function setFieldError(key, message) {
+    setFieldErrors((current) => ({ ...current, [key]: message }));
+  }
 
-    startTransition(async () => {
-      try {
-        const result = await saveWebsiteSections(websiteId, nextSections);
-
-        if (result?.error) {
-          setSaveError(result.error);
-          setSaveStatus("");
-          return;
-        }
-
-        setSaveStatus("Changes saved.");
-      } catch (error) {
-        console.error("Failed to save website sections:", error);
-        setSaveError("Couldn't save your changes. Please try again.");
-        setSaveStatus("");
-      }
+  function clearFieldError(key) {
+    setFieldErrors((current) => {
+      if (!current[key]) return current;
+      const next = { ...current };
+      delete next[key];
+      return next;
     });
+  }
+
+  function toggleOpen(sectionId) {
+    setOpenIds((current) => {
+      const next = new Set(current);
+      if (next.has(sectionId)) next.delete(sectionId);
+      else next.add(sectionId);
+      return next;
+    });
+  }
+
+  // ----- Sections: visibility and order -----
+
+  function saveSections(nextSections) {
+    setSections(nextSections);
+    save("sections", () => saveWebsiteSections(websiteId, nextSections));
   }
 
   function toggleVisibility(sectionId) {
-    const nextSections = sections.map((section) =>
-      section.id === sectionId
-        ? { ...section, visible: !section.visible }
-        : section,
+    saveSections(
+      sections.map((section) =>
+        section.id === sectionId ? { ...section, visible: !section.visible } : section,
+      ),
     );
-
-    setSections(nextSections);
-    saveSections(nextSections);
   }
 
   function moveSection(index, direction) {
-    const nextSections = [...sections];
-    const targetIndex = index + direction;
+    const target = index + direction;
+    if (target < 0 || target >= sections.length) return;
 
-    if (targetIndex < 0 || targetIndex >= nextSections.length) return;
+    const next = [...sections];
+    [next[index], next[target]] = [next[target], next[index]];
+    const movedId = next[target].id;
 
-    [nextSections[index], nextSections[targetIndex]] = [
-      nextSections[targetIndex],
-      nextSections[index],
-    ];
+    saveSections(next.map((section, order) => ({ ...section, order })));
 
-    const reorderedSections = nextSections.map((section, order) => ({
-      ...section,
-      order,
-    }));
+    // A short highlight shows which block moved.
+    requestAnimationFrame(() => {
+      const node = blockRefs.current.get(movedId);
+      if (!node || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-    setSections(reorderedSections);
-    saveSections(reorderedSections);
+      const styles = getComputedStyle(node);
+      node.animate(
+        [
+          { backgroundColor: styles.getPropertyValue("--dash-candle-tint").trim() },
+          { backgroundColor: styles.backgroundColor },
+        ],
+        { duration: 600, easing: "ease-out" },
+      );
+    });
   }
+
+  // ----- Content fields (saved when you leave a field) -----
 
   function handleIntroductionBlur() {
     const message = introMessage.trim();
 
-    if (!message || message.length > MAX_EDITOR_TEXT_LENGTH) {
-      setSaveError("The introduction must contain 1 to 800 characters.");
-      setSaveStatus("");
+    if (!message || message.length > MAX_TEXT) {
+      setFieldError("intro", `Write 1 to ${MAX_TEXT} characters.`);
       return;
     }
 
+    clearFieldError("intro");
     setIntroMessage(message);
-    save(saveIntroduction, message, "Introduction saved.");
+    saveIfChanged("intro", message, () => saveIntroduction(websiteId, message));
   }
 
   function handleLetterBlur() {
     const paragraphs = letterParagraphs.map((paragraph) => paragraph.trim());
 
-    if (
-      paragraphs.length !== 2 ||
-      paragraphs.some(
-        (paragraph) =>
-          !paragraph || paragraph.length > MAX_EDITOR_TEXT_LENGTH,
-      )
-    ) {
-      setSaveError(
-        "Both birthday letter paragraphs must contain 1 to 800 characters.",
-      );
-      setSaveStatus("");
+    if (paragraphs.some((paragraph) => !paragraph || paragraph.length > MAX_TEXT)) {
+      setFieldError("envelope", `Each paragraph needs 1 to ${MAX_TEXT} characters.`);
       return;
     }
 
+    clearFieldError("envelope");
     setLetterParagraphs(paragraphs);
-    save(saveEnvelope, { paragraphs }, "Birthday letter saved.");
+    saveIfChanged("envelope", { paragraphs }, () => saveEnvelope(websiteId, { paragraphs }));
+  }
+
+  function getFinalPhotoText() {
+    return {
+      line1: finalPhoto.line1.trim(),
+      line2: finalPhoto.line2.trim(),
+    };
+  }
+
+  function finalPhotoTextError({ line1, line2 }) {
+    if (!line1 || !line2 || line1.length > FINAL_LINE_1_MAX || line2.length > FINAL_LINE_2_MAX) {
+      return `The first line needs 1 to ${FINAL_LINE_1_MAX} characters and the second 1 to ${FINAL_LINE_2_MAX}.`;
+    }
+    return null;
+  }
+
+  function handleFinalPhotographBlur() {
+    const text = getFinalPhotoText();
+    const error = finalPhotoTextError(text);
+
+    if (error) {
+      setFieldError("final-photograph", error);
+      return;
+    }
+
+    clearFieldError("final-photograph");
+    const content = { ...text, imageAssetId: finalPhoto.imageAssetId ?? null };
+    setFinalPhoto((current) => ({ ...current, ...text }));
+    saveIfChanged("final-photograph", content, () => saveFinalPhotograph(websiteId, content));
+  }
+
+  // PhotoManager expects a rejection when the selection fails.
+  async function handleFinalPhotographSelect(imageAssetId) {
+    const text = getFinalPhotoText();
+    const error = finalPhotoTextError(text);
+
+    if (error) {
+      throw new Error("Fill in both lines of text before choosing a photo.");
+    }
+
+    const result = await save("final-photograph", () =>
+      saveFinalPhotograph(websiteId, { ...text, imageAssetId }),
+    );
+
+    if (result?.error) throw new Error(result.error);
+
+    lastSaved.set("final-photograph", JSON.stringify({ ...text, imageAssetId }));
+    setFinalPhoto((current) => ({ ...current, imageAssetId }));
   }
 
   function handleGuestbookEmailBlur() {
     const email = guestbookEmail.trim();
 
-    if (
-      email.length > 254 ||
-      (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
-    ) {
-      setSaveError(
-        email.length > 254
-          ? "The email address cannot exceed 254 characters."
-          : "Please enter a valid email address.",
-      );
-
-      setSaveStatus("");
+    if (email.length > 254 || (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
+      setFieldError("guestbook-email", "Enter a valid email address, or leave it blank.");
       return;
     }
 
+    clearFieldError("guestbook-email");
     setGuestbookEmail(email);
-
-    save(
-      saveGuestbookEmail,
-      email,
-      email
-        ? "Guestbook recipient email saved."
-        : "Guestbook recipient email cleared.",
-    );
+    saveIfChanged("guestbook-email", email, () => saveGuestbookEmail(websiteId, email), {
+      refreshPreview: false,
+    });
   }
 
-  function handleFinalPhotographBlur() {
-    const trimmedContent = {
-      line1: finalPhotoContent.line1.trim(),
-      line2: finalPhotoContent.line2.trim(),
-      imageAssetId: finalPhotoContent.imageAssetId ?? null,
-    };
+  // ----- What each section's block contains -----
 
-    if (
-      !trimmedContent.line1 ||
-      !trimmedContent.line2 ||
-      trimmedContent.line1.length > 24 ||
-      trimmedContent.line2.length > 46
-    ) {
-      setSaveError(
-        "The first line must be 1 to 24 characters and the second line must be 1 to 46 characters.",
-      );
+  function renderSectionBody(sectionId) {
+    switch (sectionId) {
+      case "intro":
+        return (
+          <EditorField
+            id="introduction-message"
+            label="Message"
+            hint="The first words they read."
+            value={introMessage}
+            multiline
+            rows={6}
+            maxLength={MAX_TEXT}
+            error={fieldErrors.intro}
+            onChange={(value) => {
+              setIntroMessage(value);
+              clearFieldError("intro");
+            }}
+            onBlur={handleIntroductionBlur}
+          />
+        );
 
-      setSaveStatus("");
-      return;
-    }
+      case "memories":
+        return <PhotoManager websiteId={websiteId} sectionId="memories" />;
 
-    setFinalPhotoContent((current) => ({
-      ...current,
-      ...trimmedContent,
-    }));
+      case "wishes": {
+        const guestbookUrl = `${SITE_URL}/${slug}/guestbook`;
 
-    save(
-      saveFinalPhotograph,
-      trimmedContent,
-      "Final photograph settings saved.",
-    );
-  }
+        return (
+          <>
+            <GuestbookSettings
+              websiteId={websiteId}
+              initialGuestbook={initialGuestbook}
+              onChange={setGuestbook}
+            />
 
-  async function handleFinalPhotographSelect(imageAssetId) {
-    const updatedContent = {
-      line1: finalPhotoContent.line1.trim(),
-      line2: finalPhotoContent.line2.trim(),
-      imageAssetId,
-    };
+            {isPublished && (
+              <div className="section-editor__share">
+                <p className="section-editor__label">Guestbook link</p>
+                <p className="section-editor__hint">
+                  Send it to friends so they can leave a wish.
+                </p>
+                <div className="section-editor__share-row">
+                  <a href={`/${slug}/guestbook`} target="_blank" rel="noopener noreferrer">
+                    {guestbookUrl.replace(/^https?:\/\//, "")}
+                  </a>
+                  <CopyLinkButton url={guestbookUrl} />
+                </div>
+              </div>
+            )}
 
-    if (
-      !updatedContent.line1 ||
-      !updatedContent.line2 ||
-      updatedContent.line1.length > 24 ||
-      updatedContent.line2.length > 46
-    ) {
-      throw new Error(
-        "Please complete both final photograph text fields before selecting a photo.",
-      );
-    }
-
-    setSaveError("");
-    setSaveStatus("Saving photograph selection...");
-
-    try {
-      const result = await saveFinalPhotograph(websiteId, updatedContent);
-
-      // PhotoManager expects a rejection when the selection fails.
-      if (result?.error) {
-        throw new Error(result.error);
+            <EditorField
+              id="guestbook-email"
+              type="email"
+              label="Send extra wishes to"
+              hint="When the guestbook is full, new wishes are emailed here. Leave it blank to use your account email."
+              value={guestbookEmail}
+              maxLength={254}
+              placeholder="name@example.com"
+              error={fieldErrors["guestbook-email"]}
+              onChange={(value) => {
+                setGuestbookEmail(value);
+                clearFieldError("guestbook-email");
+              }}
+              onBlur={handleGuestbookEmailBlur}
+            />
+          </>
+        );
       }
 
-      setFinalPhotoContent((current) => ({
-        ...current,
-        imageAssetId,
-      }));
+      case "envelope":
+        return (
+          <>
+            {letterParagraphs.map((paragraph, index) => (
+              <EditorField
+                key={index}
+                id={`letter-paragraph-${index + 1}`}
+                label={`Paragraph ${index + 1}`}
+                value={paragraph}
+                multiline
+                rows={5}
+                maxLength={MAX_TEXT}
+                onChange={(value) => {
+                  setLetterParagraphs((current) =>
+                    current.map((item, i) => (i === index ? value : item)),
+                  );
+                  clearFieldError("envelope");
+                }}
+                onBlur={handleLetterBlur}
+              />
+            ))}
+            {fieldErrors.envelope && (
+              <p className="section-editor__error" role="alert">
+                {fieldErrors.envelope}
+              </p>
+            )}
+          </>
+        );
 
-      setSaveStatus("Final photograph selection saved.");
-    } catch (error) {
-      console.error("Failed to save final photograph selection:", error);
+      case "final-photograph":
+        return (
+          <>
+            <EditorField
+              id="final-photograph-line1"
+              label="First line"
+              value={finalPhoto.line1 ?? ""}
+              maxLength={FINAL_LINE_1_MAX}
+              placeholder="Happy Birthday"
+              onChange={(value) => {
+                setFinalPhoto((current) => ({ ...current, line1: value }));
+                clearFieldError("final-photograph");
+              }}
+              onBlur={handleFinalPhotographBlur}
+            />
+            <EditorField
+              id="final-photograph-line2"
+              label="Second line"
+              value={finalPhoto.line2 ?? ""}
+              maxLength={FINAL_LINE_2_MAX}
+              placeholder="We love you more than words can say."
+              onChange={(value) => {
+                setFinalPhoto((current) => ({ ...current, line2: value }));
+                clearFieldError("final-photograph");
+              }}
+              onBlur={handleFinalPhotographBlur}
+            />
+            {fieldErrors["final-photograph"] && (
+              <p className="section-editor__error" role="alert">
+                {fieldErrors["final-photograph"]}
+              </p>
+            )}
+            <PhotoManager
+              websiteId={websiteId}
+              sectionId="final-photograph"
+              selectedAssetId={finalPhoto.imageAssetId ?? null}
+              onSelectAsset={handleFinalPhotographSelect}
+              allowMultiple={false}
+            />
+          </>
+        );
 
-      setSaveError(
-        error instanceof Error
-          ? error.message
-          : "The photograph selection could not be saved.",
-      );
-
-      setSaveStatus("");
-      throw error;
+      default:
+        return (
+          <p className="section-editor__hint">
+            Nothing to edit here. You can hide it or move it.
+          </p>
+        );
     }
+  }
+
+  function getSummary(section) {
+    if (!section.visible) return "Hidden";
+    if (savingKeys.has(section.id) || (section.id === "wishes" && savingKeys.has("guestbook"))) {
+      return "Saving…";
+    }
+    if (section.id === "memories" && memoriesQuery.data) {
+      const count = memoriesQuery.data.length;
+      return count === 1 ? "1 photo" : `${count} photos`;
+    }
+    if (section.id === "wishes" && guestbook) {
+      return guestbook.status === "OPEN"
+        ? `${guestbook.wishCount} of 20 wishes`
+        : "Guestbook closed";
+    }
+    return "";
   }
 
   return (
-    <section className="section-controls">
-      <div className="section-controls__header">
-        <h3 className="section-controls__title">Your sections</h3>
-        <p className="section-controls__description">
-          Choose which sections appear and change their order.
+    <div className="section-editor">
+      <div className="section-editor__intro">
+        <h2 className="section-editor__heading">Sections</h2>
+        <p className="section-editor__hint">
+          In the order they appear. Changes save when you leave a field.
         </p>
       </div>
 
-      <div className="section-controls__list">
-        {sections.map((section, index) => (
-          <div className="section-controls__item" key={section.id}>
-            <div className="section-controls__item-main">
-              <label className="section-controls__visibility">
-                <input
-                  type="checkbox"
-                  checked={section.visible}
-                  disabled={isPending}
-                  onChange={() => toggleVisibility(section.id)}
-                />
-                <span>{section.label}</span>
-              </label>
+      <ol className="section-editor__list">
+        {sections.map((section, index) => {
+          const isOpen = openIds.has(section.id);
+          const panelId = `section-panel-${section.id}`;
+          const summary = getSummary(section);
 
-              <span className="section-controls__position">
-                {String(index + 1).padStart(2, "0")}
-              </span>
-            </div>
+          return (
+            <li
+              key={section.id}
+              className="section-block"
+              data-open={isOpen}
+              data-hidden={!section.visible}
+              ref={(node) => {
+                if (node) blockRefs.current.set(section.id, node);
+                else blockRefs.current.delete(section.id);
+              }}
+            >
+              <div className="section-block__header">
+                <button
+                  type="button"
+                  className="section-block__toggle"
+                  aria-expanded={isOpen}
+                  aria-controls={panelId}
+                  onClick={() => toggleOpen(section.id)}
+                >
+                  <svg className="section-block__chevron" viewBox="0 0 16 16" aria-hidden="true">
+                    <path d="M6 3.5L10.5 8 6 12.5" />
+                  </svg>
+                  <span className="section-block__label">{section.label}</span>
+                  {summary && <span className="section-block__summary">{summary}</span>}
+                </button>
 
-            <div className="section-controls__actions">
-              <button
-                type="button"
-                onClick={() => moveSection(index, -1)}
-                disabled={isPending || index === 0}
-                aria-label={`Move ${section.label} up`}
-              >
-                ↑
-              </button>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={section.visible}
+                  aria-label={`Show ${section.label}`}
+                  className="section-block__switch"
+                  onClick={() => toggleVisibility(section.id)}
+                >
+                  <span className="section-block__switch-thumb" />
+                </button>
 
-              <button
-                type="button"
-                onClick={() => moveSection(index, 1)}
-                disabled={isPending || index === sections.length - 1}
-                aria-label={`Move ${section.label} down`}
-              >
-                ↓
-              </button>
-            </div>
-          </div>
-        ))}
-      </div>
+                <div className="section-block__move">
+                  <button
+                    type="button"
+                    aria-label={`Move ${section.label} up`}
+                    aria-disabled={index === 0}
+                    onClick={() => moveSection(index, -1)}
+                  >
+                    <svg viewBox="0 0 16 16" aria-hidden="true">
+                      <path d="M8 12.5V3.5M4 7.5l4-4 4 4" />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`Move ${section.label} down`}
+                    aria-disabled={index === sections.length - 1}
+                    onClick={() => moveSection(index, 1)}
+                  >
+                    <svg viewBox="0 0 16 16" aria-hidden="true">
+                      <path d="M8 3.5v9M4 8.5l4 4 4-4" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
 
-      <EditorField
-        title="Introduction"
-        description="Your changes save when you leave the field."
-        label="Introduction message"
-        id="introduction-message"
-        value={introMessage}
-        onChange={(value) => {
-          setIntroMessage(value);
-          setSaveError("");
-          setSaveStatus("Unsaved changes.");
-        }}
-        onBlur={handleIntroductionBlur}
-        multiline
-        rows={6}
-        maxLength={MAX_EDITOR_TEXT_LENGTH}
-        placeholder="Write your introduction..."
-        disabled={isPending}
-      />
-
-      <div className="section-controls__content-editor">
-        <h3 className="section-controls__title">Birthday letter</h3>
-
-        <p className="section-controls__description">
-          Personalise the letter inside the envelope. Changes save when you
-          leave a field.
-        </p>
-
-        {letterParagraphs.map((paragraph, index) => (
-          <EditorField
-            key={index}
-            id={`letter-paragraph-${index + 1}`}
-            label={`Paragraph ${index + 1}`}
-            value={paragraph}
-            maxLength={MAX_EDITOR_TEXT_LENGTH}
-            rows={5}
-            multiline
-            disabled={isPending}
-            placeholder={`Write paragraph ${index + 1}...`}
-            onChange={(value) => {
-              setLetterParagraphs((current) =>
-                current.map((item, i) => (i === index ? value : item)),
-              );
-
-              setSaveError("");
-              setSaveStatus("Unsaved changes.");
-            }}
-            onBlur={handleLetterBlur}
-          />
-        ))}
-      </div>
-
-      <div className="section-controls__content-editor">
-        <h3 className="section-controls__title">Final photograph</h3>
-
-        <p className="section-controls__description">
-          Personalise the closing message shown when the photograph is
-          revealed. Changes save when you leave a field.
-        </p>
-
-        <EditorField
-          id="final-photograph-line1"
-          label="First line"
-          value={finalPhotoContent.line1 ?? ""}
-          maxLength={24}
-          disabled={isPending}
-          placeholder="Happy Birthday"
-          onChange={(value) => {
-            setFinalPhotoContent((current) => ({
-              ...current,
-              line1: value,
-            }));
-
-            setSaveError("");
-            setSaveStatus("Unsaved changes.");
-          }}
-          onBlur={handleFinalPhotographBlur}
-        />
-
-        <EditorField
-          id="final-photograph-line2"
-          label="Second line"
-          value={finalPhotoContent.line2 ?? ""}
-          maxLength={46}
-          disabled={isPending}
-          placeholder="We love you more than words can say."
-          onChange={(value) => {
-            setFinalPhotoContent((current) => ({
-              ...current,
-              line2: value,
-            }));
-
-            setSaveError("");
-            setSaveStatus("Unsaved changes.");
-          }}
-          onBlur={handleFinalPhotographBlur}
-        />
-
-        <PhotoManager
-          websiteId={websiteId}
-          sectionId="final-photograph"
-          selectedAssetId={finalPhotoContent.imageAssetId ?? null}
-          onSelectAsset={handleFinalPhotographSelect}
-          allowMultiple={false}
-        />
-      </div>
-
-      <GuestbookSettings
-        websiteId={websiteId}
-        initialGuestbook={initialGuestbook}
-      />
-
-      <EditorField
-        description="Choose where visitors' extra birthday wishes should be sent when the guestbook is full. Leave this blank to use your account email."
-        label="Guestbook recipient email"
-        id="guestbook-email"
-        value={guestbookEmail}
-        onChange={(value) => {
-          setGuestbookEmail(value);
-          setSaveError("");
-          setSaveStatus("Unsaved changes.");
-        }}
-        onBlur={handleGuestbookEmailBlur}
-        type="email"
-        maxLength={254}
-        placeholder="recipient@example.com"
-        disabled={isPending}
-      />
-
-      <PhotoManager websiteId={websiteId} />
-
-      <p className="section-controls__notice" aria-live="polite">
-        {saveError || saveStatus || "Your changes are saved automatically."}
-      </p>
-    </section>
+              {/* Kept mounted when closed, so photos load and nothing resets. */}
+              <div id={panelId} className="section-block__body" hidden={!isOpen}>
+                {renderSectionBody(section.id)}
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
   );
 }
 
 function EditorField({
-  title,
-  description,
-  label,
   id,
+  label,
+  hint,
   value,
   onChange,
   onBlur,
@@ -494,50 +513,53 @@ function EditorField({
   maxLength,
   placeholder,
   type = "text",
-  disabled = false,
+  error,
 }) {
+  // The counter appears near the limit, not all the time.
+  const showCount = maxLength && value.length >= maxLength * 0.8;
+  const describedBy = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(" ");
+  const Control = multiline ? "textarea" : "input";
+
   return (
-    <div className="section-controls__content-editor">
-      {title && <h3 className="section-controls__title">{title}</h3>}
-
-      {description && (
-        <p className="section-controls__description">{description}</p>
-      )}
-
-      <label className="section-controls__field-label" htmlFor={id}>
+    <div className="section-editor__field">
+      <label className="section-editor__label" htmlFor={id}>
         {label}
       </label>
 
-      {multiline ? (
-        <textarea
-          id={id}
-          className="section-controls__textarea"
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-          onBlur={onBlur}
-          maxLength={maxLength}
-          rows={rows}
-          placeholder={placeholder}
-          disabled={disabled}
-        />
-      ) : (
-        <input
-          id={id}
-          className="section-controls__textarea section-controls__input"
-          type={type}
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-          onBlur={onBlur}
-          maxLength={maxLength}
-          placeholder={placeholder}
-          disabled={disabled}
-        />
+      {hint && (
+        <p id={`${id}-hint`} className="section-editor__hint">
+          {hint}
+        </p>
       )}
 
-      {maxLength && (
-        <p className="section-controls__character-count">
-          {value.length}/{maxLength} characters
-        </p>
+      <Control
+        id={id}
+        className="section-editor__control"
+        {...(multiline ? { rows } : { type })}
+        value={value}
+        maxLength={maxLength}
+        placeholder={placeholder}
+        aria-invalid={Boolean(error)}
+        aria-describedby={describedBy || undefined}
+        onChange={(event) => onChange(event.target.value)}
+        onBlur={onBlur}
+      />
+
+      {(showCount || error) && (
+        <div className="section-editor__field-foot">
+          {error ? (
+            <p id={`${id}-error`} className="section-editor__error" role="alert">
+              {error}
+            </p>
+          ) : (
+            <span />
+          )}
+          {showCount && (
+            <span className="section-editor__count">
+              {value.length}/{maxLength}
+            </span>
+          )}
+        </div>
       )}
     </div>
   );

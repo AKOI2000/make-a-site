@@ -9,12 +9,15 @@ import {
   putWebpImage,
 } from "@/lib/storage";
 import {
+  PRIVATE_IMMUTABLE_IMAGE_HEADERS,
   PRIVATE_NO_STORE_HEADERS,
   UploadError,
   convertUploadToWebp,
   getRequestedSection,
   isRequestTooLarge,
+  getAssetVersion,
   privateJson,
+  withAssetVersion,
 } from "@/lib/uploads";
 
 const ASSET_SELECT = {
@@ -25,6 +28,7 @@ const ASSET_SELECT = {
   caption: true,
   sortOrder: true,
   createdAt: true,
+  storageKey: true,
 };
 
 const MAX_DETAIL_LENGTH = 500;
@@ -58,7 +62,6 @@ async function getOwnedAssetFromRequest(request, params) {
     },
     select: {
       ...ASSET_SELECT,
-      storageKey: true,
       website: { select: { slug: true } },
     },
   });
@@ -77,9 +80,15 @@ export async function GET(request, { params }) {
 
     if (response) return response;
 
+    // A URL naming the current version can be cached: replacing the image
+    // gives it a new version, and so a new URL.
+    const requestedVersion = new URL(request.url).searchParams.get("v");
+    const isCurrentVersion =
+      requestedVersion && requestedVersion === getAssetVersion(asset.storageKey);
+
     const imageResponse = await getImageResponse(
       asset.storageKey,
-      PRIVATE_NO_STORE_HEADERS,
+      isCurrentVersion ? PRIVATE_IMMUTABLE_IMAGE_HEADERS : PRIVATE_NO_STORE_HEADERS,
     );
 
     return (
@@ -154,7 +163,7 @@ export async function PATCH(request, { params }) {
 
     return privateJson({
       message: "Photo details saved successfully.",
-      asset: updatedAsset,
+      asset: withAssetVersion(updatedAsset),
     });
   } catch (error) {
     console.error("Photo details update failed:", {
@@ -201,7 +210,7 @@ export async function PUT(request, { params }) {
 
     return privateJson({
       message: "Image replaced successfully.",
-      asset: updatedAsset,
+      asset: withAssetVersion(updatedAsset),
     });
   } catch (error) {
     if (newStorageKey) {

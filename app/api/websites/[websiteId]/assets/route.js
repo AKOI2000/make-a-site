@@ -10,6 +10,7 @@ import {
   isRequestTooLarge,
   normaliseSectionId,
   privateJson,
+  withAssetVersion,
 } from "@/lib/uploads";
 
 const MAX_ASSETS_PER_WEBSITE = 30;
@@ -23,6 +24,7 @@ const ASSET_SELECT = {
   caption: true,
   sortOrder: true,
   createdAt: true,
+  storageKey: true,
 };
 
 function assetLimitError() {
@@ -135,7 +137,10 @@ export async function POST(request, { params }) {
 
     revalidatePublicWebsite(website.slug);
 
-    return privateJson({ message: "Image uploaded successfully.", asset }, 201);
+    return privateJson(
+      { message: "Image uploaded successfully.", asset: withAssetVersion(asset) },
+      201,
+    );
   } catch (error) {
     if (storageKey) {
       await deleteObjectQuietly(storageKey, "Upload cleanup");
@@ -193,7 +198,7 @@ export async function GET(request, { params }) {
       select: ASSET_SELECT,
     });
 
-    return privateJson({ assets });
+    return privateJson({ assets: assets.map(withAssetVersion) });
   } catch (error) {
     console.error("Asset listing failed:", {
       name: error.name,

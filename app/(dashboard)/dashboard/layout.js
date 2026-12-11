@@ -1,4 +1,7 @@
 import Sidebar from "./components/Sidebar/Sidebar";
+import { getSession } from "@/app/lib/auth-sessions";
+import { getUserWebsiteLinks } from "@/lib/data/websites";
+import { MAX_WEBSITES_PER_USER } from "@/lib/site";
 import "./dashboard.scss";
 
 export const metadata = {
@@ -13,15 +16,21 @@ export const metadata = {
   },
 };
 
-export default function DashboardLayout({ children }) {
+export default async function DashboardLayout({ children }) {
+  const session = await getSession();
+  const user = session?.user ?? null;
+  const websites = user?.id ? await getUserWebsiteLinks(user.id) : [];
+
   return (
     <div className="dashboard" data-lenis-prevent>
-      <Sidebar />
+      <Sidebar
+        user={user ? { name: user.name, email: user.email, image: user.image } : null}
+        websites={websites}
+        canCreate={websites.length < MAX_WEBSITES_PER_USER}
+      />
 
-      <main className="dashboard__main">
-        <div className="dashboard__content">
-          {children}
-        </div>
+      <main className="dashboard__main" id="dashboard-main">
+        <div className="dashboard__content">{children}</div>
       </main>
     </div>
   );

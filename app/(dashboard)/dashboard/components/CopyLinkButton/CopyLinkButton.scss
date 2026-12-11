@@ -1,0 +1,67 @@
+@use "../../../../../styles/mixin" as *;
+
+.copy-link {
+  @include pressable;
+
+  display: inline-grid;
+  flex-shrink: 0;
+  min-height: 3.2rem;
+  padding: 0 1rem;
+
+  border: 0.1rem solid var(--dash-line-strong);
+  border-radius: var(--dash-radius-sm);
+  background: var(--dash-surface);
+  color: var(--dash-ink);
+  font: inherit;
+  font-size: 1.3rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      border-color: var(--dash-muted);
+    }
+  }
+
+  &__label {
+    grid-area: 1 / 1;
+    align-self: center;
+    transition:
+      opacity 200ms ease,
+      filter 200ms ease;
+
+    &:last-child {
+      opacity: 0;
+      filter: blur(2px);
+      color: var(--dash-candle-ink);
+    }
+  }
+
+  &[data-copied="true"] &__label {
+    &:first-child {
+      opacity: 0;
+      filter: blur(2px);
+    }
+
+    &:last-child {
+      opacity: 1;
+      filter: none;
+    }
+  }
+
+  &__live {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &__label {
+      transition: none;
+    }
+  }
+}

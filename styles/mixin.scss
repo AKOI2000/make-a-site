@@ -100,3 +100,21 @@
     }
   }
 }
+
+// Press feedback for buttons and button-like links: a small scale on
+// :active so a click feels heard. Needs --dash-ease-out (or falls back).
+@mixin pressable {
+  transition: transform 160ms var(--dash-ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+
+  &:active {
+    transform: scale(0.97);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+
+    &:active {
+      transform: none;
+    }
+  }
+}

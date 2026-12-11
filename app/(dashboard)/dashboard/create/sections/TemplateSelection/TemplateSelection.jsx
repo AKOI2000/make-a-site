@@ -5,58 +5,40 @@ import "./TemplateSelection.scss";
 
 import { templates } from "@/lib/templates/registry";
 
+// Native radio buttons: arrow keys move between templates, and screen
+// readers announce "1 of N, selected".
 export default function TemplateSelection({ selectedTemplate, onSelect }) {
   return (
-    <section className="template-selection">
-      <div className="template-selection__heading">
-        <h2>Choose a template</h2>
-        <p>Select the design you want to use for your gift website.</p>
-      </div>
+    <fieldset className="template-selection">
+      <legend className="template-selection__legend">Template</legend>
 
-      <div className="template-selection__grid">
-        {templates.map((template) => {
-          const isSelected = selectedTemplate === template.id;
+      <div className="template-selection__list">
+        {templates.map((template) => (
+          <label className="template-option" key={template.id}>
+            <input
+              type="radio"
+              name="templateChoice"
+              value={template.id}
+              checked={selectedTemplate === template.id}
+              onChange={() => onSelect(template.id)}
+              className="template-option__input"
+            />
 
-          return (
-            <button
-              className={`template-card ${
-                isSelected ? "template-card--selected" : ""
-              }`}
-              type="button"
-              key={template.id}
-              onClick={() => onSelect(template.id)}
-              aria-pressed={isSelected}
-            >
-              <div className="template-card__preview">
-                <Image
-                  src={template.previewImage}
-                  alt={`${template.name} template preview`}
-                  fill
-                  sizes="(max-width: 768px) 100vw, 50vw"
-                  className="template-card__preview-image"
-                />
+            <span className="template-option__thumb">
+              <Image src={template.previewImage} alt="" fill sizes="9.6rem" />
+            </span>
 
-                <span className="template-card__preview-label">Preview</span>
-              </div>
-
-              <div className="template-card__details">
-                <div className="template-card__info">
-                  <h3>{template.name}</h3>
-                  <p>{template.description}</p>
-                </div>
-
-                <span className="template-card__radio" aria-hidden="true">
-                  {isSelected && <span className="template-card__radio-dot" />}
-                </span>
-              </div>
-
-              <span className="template-card__status">
-                {isSelected ? "Selected" : "Select template"}
+            <span className="template-option__text">
+              <span className="template-option__name">{template.name}</span>
+              <span className="template-option__description">
+                {template.description}
               </span>
-            </button>
-          );
-        })}
+            </span>
+
+            <span className="template-option__radio" aria-hidden="true" />
+          </label>
+        ))}
       </div>
-    </section>
+    </fieldset>
   );
 }

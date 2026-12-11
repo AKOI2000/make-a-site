@@ -2,6 +2,7 @@
 import { notFound, redirect } from "next/navigation";
 import { getSession } from "@/app/lib/auth-sessions";
 import { prisma } from "@/lib/prisma";
+import { getAssetVersion } from "@/lib/asset-version";
 import { getUserWebsiteBySlug } from "@/lib/data/websites";
 import { introContent } from "@/app/lib/content";
 import { getDefaultSections } from "@/lib/templates/registry";
@@ -52,6 +53,7 @@ export default async function PreviewWebsitePage({ params }) {
       altText: true,
       caption: true,
       sortOrder: true,
+      storageKey: true,
     },
   });
 
@@ -74,7 +76,7 @@ export default async function PreviewWebsitePage({ params }) {
 
     memories: memoryAssets.map((asset) => ({
       id: asset.id,
-      imagelink: `/api/websites/${encodeURIComponent(website.id)}/assets/${encodeURIComponent(asset.id)}?sectionId=memories`,
+      imagelink: `/api/websites/${encodeURIComponent(website.id)}/assets/${encodeURIComponent(asset.id)}?sectionId=memories&v=${getAssetVersion(asset.storageKey)}`,
       imageAlt: asset.altText || asset.caption || "A birthday memory",
       caption: asset.caption || "",
     })),
@@ -84,7 +86,7 @@ export default async function PreviewWebsitePage({ params }) {
 
       ...(finalPhotographAsset
         ? {
-            image: `/api/websites/${encodeURIComponent(website.id)}/assets/${encodeURIComponent(finalPhotographAsset.id)}?sectionId=final-photograph`,
+            image: `/api/websites/${encodeURIComponent(website.id)}/assets/${encodeURIComponent(finalPhotographAsset.id)}?sectionId=final-photograph&v=${getAssetVersion(finalPhotographAsset.storageKey)}`,
             altText:
               finalPhotographAsset.altText ||
               finalPhotographAsset.caption ||

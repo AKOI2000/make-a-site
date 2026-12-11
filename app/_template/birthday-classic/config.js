@@ -13,6 +13,9 @@ const birthdayClassic = {
   description:
     "A birthday experience with a welcome, envelope, photos and birthday wishes.",
 
+  // Suggested website title on the create form, from the recipient's name.
+  suggestTitle: (name) => `${name}'s Birthday Website`,
+
   // Used in the dashboard and as the social share image (Open Graph and
   // Twitter) for websites made with this template. Keep it 1200 x 630 and
   // under ~300 KB: WhatsApp skips larger preview images.

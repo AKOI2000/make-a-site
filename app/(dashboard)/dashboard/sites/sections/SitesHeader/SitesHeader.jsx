@@ -1,7 +1,6 @@
 import Link from "next/link";
+import { MAX_WEBSITES_PER_USER } from "@/lib/site";
 import "./SitesHeader.scss";
-
-const MAX_WEBSITES = 5;
 
 export default function SitesHeader({ websiteCount = 0 }) {
   return (
@@ -16,10 +15,10 @@ export default function SitesHeader({ websiteCount = 0 }) {
 
       <div className="sites-header__actions">
         <span className="sites-header__count">
-          {websiteCount} out of {MAX_WEBSITES} websites
+          {websiteCount} out of {MAX_WEBSITES_PER_USER} websites
         </span>
 
-        {websiteCount < MAX_WEBSITES && (
+        {websiteCount < MAX_WEBSITES_PER_USER && (
           <Link
             href="/dashboard/create"
             className="sites-header__create-button"

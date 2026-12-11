@@ -1,23 +1,37 @@
 import Link from "next/link";
 import "./WelcomeSection.scss";
 
-export default function WelcomeSection({ name }) {
-  const firstName = name?.trim().split(/\s+/)[0] || "there";
+function getSummary(websites) {
+  if (websites.length === 0) {
+    return "Make your first gift website, then send the link.";
+  }
+
+  const published = websites.filter(
+    (website) => website.status === "PUBLISHED",
+  ).length;
+  const sites = websites.length === 1 ? "1 website" : `${websites.length} websites`;
+
+  return `${sites}, ${published} published`;
+}
+
+export default function WelcomeSection({ name, websites = [], canCreate = true }) {
+  const firstName = name?.trim().split(/\s+/)[0];
 
   return (
-    <section className="welcome-section">
-      <p className="welcome-section__eyebrow">A little something special</p>
+    <header className="welcome-section">
+      <div>
+        <h1 className="welcome-section__title">
+          {firstName ? `Welcome, ${firstName}` : "Welcome"}
+        </h1>
+        <p className="welcome-section__summary">{getSummary(websites)}</p>
+      </div>
 
-      <h2 className="welcome-section__title">Welcome, {firstName}!</h2>
-
-      <p className="welcome-section__description">
-        Turn your favourite memories, photos, and heartfelt words into a
-        beautiful gift website for someone you love.
-      </p>
-
-      <Link href="/dashboard/create" className="welcome-section__button">
-        Create a website
-      </Link>
-    </section>
+      {/* The sidebar holds this button on large screens. */}
+      {canCreate && websites.length > 0 && (
+        <Link href="/dashboard/create" className="welcome-section__create">
+          New website
+        </Link>
+      )}
+    </header>
   );
 }
