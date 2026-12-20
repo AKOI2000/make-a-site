@@ -1,0 +1,145 @@
+@use "../../../../../styles/mixin" as *;
+
+.bi-letter {
+  position: relative;
+  height: 205dvh;
+  background-color: var(--bi-ink);
+  border-top: 1px solid var(--bi-line);
+
+  @media (prefers-reduced-motion: reduce) {
+    height: auto;
+  }
+
+  &__sticky {
+    position: sticky;
+    top: 0;
+    min-height: 100dvh;
+    width: 100%;
+    padding: clamp(5.6rem, 7vw, 9.6rem) clamp(2.4rem, 4.5vw, 5.6rem);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    @media (prefers-reduced-motion: reduce) {
+      position: static;
+      min-height: auto;
+    }
+  }
+
+  &__wrap {
+    width: min(84rem, 100%);
+    position: relative;
+  }
+
+  // Clips the bottom of the sheet cleanly behind the matte-black sleeve lip.
+  &__mask {
+    overflow: hidden;
+    padding-top: 1.2rem;
+  }
+
+  &__sheet {
+    background-color: var(--bi-volt);
+    color: var(--bi-ink);
+    padding: clamp(3.2rem, 5.5vw, 6.2rem) clamp(2.6rem, 5.5vw, 6.2rem)
+      clamp(4rem, 6vw, 6.8rem);
+    border: 2px solid var(--bi-ink);
+    transform-origin: bottom center;
+    will-change: transform;
+  }
+
+  &__head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1.6rem;
+    flex-wrap: wrap;
+    padding-bottom: 2.4rem;
+    border-bottom: 2px solid var(--bi-ink);
+    margin-bottom: 3rem;
+  }
+
+  &__greeting {
+    font-family: var(--bi-display);
+    font-weight: 400;
+    font-size: clamp(3.6rem, 4.8vw, 6rem);
+    line-height: 0.94;
+    text-transform: uppercase;
+    color: var(--bi-ink);
+  }
+
+  &__stamp {
+    font-family: var(--bi-mono);
+    font-size: 1.15rem;
+    font-weight: 700;
+    padding: 0.55rem 1.1rem;
+    background-color: var(--bi-ink);
+    color: var(--bi-volt);
+    letter-spacing: 0.04em;
+    flex-shrink: 0;
+  }
+
+  &__body {
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+    font-family: var(--bi-sans);
+    font-size: clamp(1.7rem, 1.9vw, 2rem);
+    font-weight: 500;
+    line-height: 1.62;
+    color: var(--bi-ink);
+    max-width: 54ch;
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+  }
+
+  &__sign {
+    margin-top: 3.6rem;
+    padding-top: 2.2rem;
+    border-top: 2px solid var(--bi-ink);
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1.4rem 2.4rem;
+    flex-wrap: wrap;
+  }
+
+  &__closing {
+    font-family: var(--bi-mono);
+    font-size: 1.3rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--bi-ink);
+  }
+
+  &__sig {
+    font-family: var(--bi-display);
+    font-weight: 400;
+    font-size: clamp(2.8rem, 3.4vw, 3.8rem);
+    line-height: 1;
+    text-transform: uppercase;
+    color: var(--bi-ink);
+  }
+
+  &__pocket {
+    height: 4.8rem;
+    background-color: var(--bi-surface);
+    border: 1px solid var(--bi-line-strong);
+    margin-inline: -2rem;
+    margin-top: -1.2rem;
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-inline: 2.4rem;
+    font-family: var(--bi-mono);
+    font-size: 1.15rem;
+    letter-spacing: 0.04em;
+    color: var(--bi-muted);
+
+    @include respond(sm) {
+      margin-inline: 0;
+      padding-inline: 1.6rem;
+    }
+  }
+}

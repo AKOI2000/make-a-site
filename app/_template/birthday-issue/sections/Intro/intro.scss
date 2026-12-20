@@ -1,0 +1,80 @@
+@use "../../../../../styles/mixin" as *;
+
+.bi-intro {
+  width: 100%;
+  background-color: var(--bi-ink);
+  padding: clamp(8.4rem, 11vw, 13.6rem) clamp(2.4rem, 4.5vw, 5.6rem);
+
+  &__inner {
+    max-width: 138rem;
+    margin-inline: auto;
+    display: grid;
+    grid-template-columns: clamp(18rem, 20vw, 28rem) minmax(0, 1fr);
+    gap: clamp(3.2rem, 5vw, 6.4rem);
+    align-items: start;
+
+    @include respond(md) {
+      grid-template-columns: 1fr;
+      gap: 2.8rem;
+    }
+  }
+
+  &__rail {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2rem;
+    padding-top: 0.8rem;
+
+    @include respond(md) {
+      flex-direction: row;
+      align-items: center;
+      padding-top: 0;
+    }
+  }
+
+  &__tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.65rem 1.3rem;
+    background-color: var(--bi-volt);
+    color: var(--bi-ink);
+    font-family: var(--bi-mono);
+    font-size: 1.2rem;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: 0.04em;
+  }
+
+  &__arrow {
+    color: var(--bi-volt);
+
+    @include respond(md) {
+      width: 4.8rem;
+      height: 3.4rem;
+    }
+  }
+
+  &__text {
+    min-width: 0;
+    font-family: var(--bi-sans);
+    font-size: clamp(2.8rem, 3.6vw, 4.8rem);
+    font-weight: 600;
+    line-height: 1.15;
+    color: var(--bi-chalk);
+
+    .word-animation {
+      line-height: 1.16;
+      row-gap: 0.5rem;
+      column-gap: 1.1rem;
+
+      .word.small {
+        letter-spacing: -0.03em;
+      }
+
+      .shadow {
+        opacity: 0.16;
+      }
+    }
+  }
+}

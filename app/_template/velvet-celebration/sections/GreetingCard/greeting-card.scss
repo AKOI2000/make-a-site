@@ -1,0 +1,95 @@
+@use "../../../../../styles/mixin" as *;
+
+.vc-letter {
+  position: relative;
+  height: 195dvh;
+  background-color: var(--vc-blush);
+
+  @media (prefers-reduced-motion: reduce) {
+    height: auto;
+  }
+
+  &__sticky {
+    position: sticky;
+    top: 0;
+    min-height: 100dvh;
+    width: 100%;
+    padding: clamp(5.6rem, 7vw, 10rem) clamp(2.4rem, 4.5vw, 5.6rem);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+
+    @media (prefers-reduced-motion: reduce) {
+      position: static;
+      min-height: auto;
+    }
+  }
+
+  &__card {
+    width: min(78rem, 100%);
+    background-color: var(--vc-cream);
+    border: 2px solid var(--vc-ink);
+    // Sharp graphic pop-zine offset shadow (not a blurry drop shadow).
+    box-shadow: 12px 12px 0 var(--vc-pink);
+    padding: clamp(3.4rem, 5.5vw, 6.4rem) clamp(2.6rem, 5.5vw, 6.8rem);
+    display: flex;
+    flex-direction: column;
+    gap: 2.4rem;
+    will-change: transform;
+
+    @include respond(sm) {
+      box-shadow: 8px 8px 0 var(--vc-pink);
+    }
+  }
+
+  &__greeting {
+    font-family: var(--vc-script);
+    font-weight: 400;
+    font-size: clamp(4.6rem, 5.8vw, 6.6rem);
+    line-height: 0.96;
+    color: var(--vc-ink);
+  }
+
+  &__body {
+    display: flex;
+    flex-direction: column;
+    gap: 1.9rem;
+    font-family: var(--vc-sans);
+    font-size: clamp(1.7rem, 1.85vw, 1.9rem);
+    line-height: 1.7;
+    color: var(--vc-ink-soft);
+    max-width: 54ch;
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+  }
+
+  &__sign {
+    margin-top: 1.4rem;
+    padding-top: 2.4rem;
+    border-top: 1.5px solid var(--vc-line);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.6rem 2.4rem;
+    flex-wrap: wrap;
+  }
+
+  &__closing {
+    padding: 0.65rem 1.5rem;
+    border-radius: 999px;
+    background-color: var(--vc-pink);
+    color: var(--vc-cream);
+    font-family: var(--vc-sans);
+    font-size: 1.35rem;
+    font-weight: 700;
+  }
+
+  &__sig {
+    font-family: var(--vc-script);
+    font-weight: 400;
+    font-size: clamp(3.8rem, 4.4vw, 5rem);
+    line-height: 1;
+    color: var(--vc-ink);
+  }
+}

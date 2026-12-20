@@ -15,7 +15,7 @@
   position: relative;
   width: min(100%, 160rem);
   margin-inline: auto;
-  overflow: hidden;
+  overflow: clip;
   background: var(--bg);
   color: var(--ink);
   text-align: left;

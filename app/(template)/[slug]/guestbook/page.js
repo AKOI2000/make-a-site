@@ -1,11 +1,20 @@
+import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
-import Link from "next/link";
 
 import { getPublishedWebsiteBySlug } from "@/lib/data/websites";
+import { VISITOR_COOKIE, isValidVisitorId } from "@/lib/guestbook-visitor";
+import { prisma } from "@/lib/prisma";
 import { getTemplateById } from "@/lib/templates/registry";
 import { buildShareMetadata, getTemplateShareImage } from "@/lib/site";
 import "./guestbook.scss";
 import GuestbookForm from "./sections/GuestbookForm/GuestBookForm";
+import GuestbookNotice from "./sections/GuestbookNotice";
+import SentWish from "./sections/SentWish";
+import {
+  MAX_WISHES,
+  getGuestbookThemeStyle,
+  getRecipientName,
+} from "./guestbook-shared";
 
 export async function generateMetadata({ params }) {
   const { slug } = await params;
@@ -13,14 +22,17 @@ export async function generateMetadata({ params }) {
 
   if (!website) {
     return {
-      title: "Guestbook",
-      description: "Leave a message for a special celebration.",
+      title: "Write a birthday wish",
+      description: "Leave a birthday wish.",
       robots: { index: false, follow: false },
     };
   }
 
-  const title = `${website.title || "Website"} Guestbook`;
-  const description = `Leave a heartfelt message for ${website.title || "this special celebration"}.`;
+  const name = getRecipientName(website);
+  const title = name ? `Write a birthday wish for ${name}` : "Write a birthday wish";
+  const description = name
+    ? `Your wish will appear on ${name}'s birthday website.`
+    : "Your wish will appear on the birthday website.";
   const path = `/${encodeURIComponent(slug)}/guestbook`;
 
   return {
@@ -46,6 +58,38 @@ export async function generateMetadata({ params }) {
   };
 }
 
+/**
+ * The wish this browser already sent in the current round, if any. Guests
+ * get one wish per round, so a returning guest sees theirs instead of a form
+ * that would refuse them. The visitor ID stays on the server.
+ */
+async function getReturningWish(website) {
+  const guestbook = website.guestbook;
+  if (!guestbook?.id) return null;
+
+  const visitorId = (await cookies()).get(VISITOR_COOKIE)?.value;
+  if (!isValidVisitorId(visitorId)) return null;
+
+  const wish = await prisma.giftWish.findFirst({
+    where: {
+      guestbookId: guestbook.id,
+      roundNumber: guestbook.roundNumber,
+      visitorId,
+    },
+    select: { id: true, guestName: true, message: true, photoKey: true },
+  });
+
+  if (!wish) return null;
+
+  return {
+    name: wish.guestName,
+    message: wish.message,
+    photoUrl: wish.photoKey
+      ? `/api/public/websites/${encodeURIComponent(website.slug)}/guestbook/photos/${encodeURIComponent(wish.id)}`
+      : null,
+  };
+}
+
 export default async function GuestbookPage({ params }) {
   const { slug } = await params;
 
@@ -55,47 +99,42 @@ export default async function GuestbookPage({ params }) {
     notFound();
   }
 
+  const recipientName = getRecipientName(website);
+  const themeStyle = getGuestbookThemeStyle(getTemplateById(website.templateId));
   const wishCount = website.guestbook?.wishCount ?? 0;
-  const isFull = wishCount >= 20;
   // Websites without a guestbook record get one, open, on first submission.
   const isClosed =
     Boolean(website.guestbook) && website.guestbook.status !== "OPEN";
+  const isFull = wishCount >= MAX_WISHES;
+  const returningWish = await getReturningWish(website);
+  // First names already on the site, so guests see who has written.
+  const writerNames = (website.guestbook?.wishes ?? [])
+    .filter((wish) => wish.roundNumber === website.guestbook.roundNumber)
+    .map((wish) => wish.guestName);
 
   return (
-    <main className="public-guestbook">
-      <header className="public-guestbook__header">
-        <p className="public-guestbook__eyebrow">A LITTLE SOMETHING SPECIAL</p>
-
-        <h1>Guestbook</h1>
-
-        <p>Leave a heartfelt message and help make this celebration memorable.</p>
-      </header>
-
-      {isClosed ? (
-        <section className="public-guestbook__notice">
-          <h2>The guestbook is closed</h2>
-          <p>
-            This guestbook isn&apos;t accepting new wishes right now. Thank
-            you for wanting to share a message.
-          </p>
-        </section>
-      ) : isFull ? (
-        <section className="public-guestbook__notice">
-          <h2>The guestbook is full</h2>
-          <p>
-            This round has received all 20 wishes. Thank you for wanting
-            to share a message.
-          </p>
-        </section>
+    <main className="public-guestbook" style={themeStyle}>
+      {returningWish ? (
+        <SentWish
+          slug={slug}
+          recipientName={recipientName}
+          wish={returningWish}
+          returning
+          canEdit={!isClosed}
+        />
+      ) : isClosed || isFull ? (
+        <GuestbookNotice
+          kind={isClosed ? "closed" : "full"}
+          recipientName={recipientName}
+        />
       ) : (
-        <GuestbookForm slug={slug} initialWishCount={wishCount} />
+        <GuestbookForm
+          slug={slug}
+          recipientName={recipientName}
+          initialWishCount={wishCount}
+          writerNames={writerNames}
+        />
       )}
-
-      <footer className="public-guestbook__footer">
-        <Link href={`/${encodeURIComponent(slug)}`} target="_blank">
-          Return to the website
-        </Link>
-      </footer>
     </main>
   );
 }

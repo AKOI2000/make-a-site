@@ -1,4 +1,4 @@
-import { author, britney } from "@/app/fonts";
+import { templateFontVariables } from "@/app/fonts";
 
 export const metadata = {
   title: {
@@ -14,9 +14,7 @@ export const metadata = {
 
 export default function PreviewLayout({ children }) {
   return (
-    <div
-      className={`gift-site-font-scope ${britney.variable} ${author.variable}`}
-    >
+    <div className={`gift-site-font-scope ${templateFontVariables}`}>
       {children}
     </div>
   );

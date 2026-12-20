@@ -1,0 +1,100 @@
+@use "../../../../../styles/mixin" as *;
+
+.bi-finale-wrap {
+  width: 100%;
+  background-color: var(--bi-ink);
+}
+
+.bi-pixel-seam {
+  display: block;
+  width: 100%;
+  height: clamp(3.2rem, 4vw, 5.6rem);
+  background-color: var(--bi-ink);
+  margin-bottom: -1px;
+}
+
+.bi-finale {
+  position: relative;
+  height: 215dvh;
+  background-color: var(--bi-chalk);
+  color: var(--bi-ink);
+
+  @media (prefers-reduced-motion: reduce) {
+    height: auto;
+  }
+
+  &__sticky {
+    position: sticky;
+    top: 0;
+    min-height: 100dvh;
+    width: 100%;
+    padding: clamp(4.8rem, 6vw, 7.6rem) clamp(2.4rem, 4.5vw, 5.6rem);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+
+    @media (prefers-reduced-motion: reduce) {
+      position: static;
+    }
+  }
+
+  &__inner {
+    width: 100%;
+    max-width: 136rem;
+    margin-inline: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(2.2rem, 3dvh, 3.4rem);
+  }
+
+  &__headline {
+    font-family: var(--bi-display);
+    font-weight: 400;
+    font-size: clamp(5.2rem, 11vw, 15.6rem);
+    line-height: 0.85;
+    text-transform: uppercase;
+    text-align: center;
+    color: var(--bi-ink);
+    max-width: 100%;
+  }
+
+  &__stage {
+    position: relative;
+    width: clamp(24rem, 30vw, 40rem);
+    aspect-ratio: 3 / 4;
+    max-height: 50dvh;
+    border: 3px solid var(--bi-ink);
+    background-color: var(--bi-ink);
+    overflow: hidden;
+
+    @include respond(sm) {
+      width: min(32rem, 82vw);
+    }
+  }
+
+  &__photo-inner {
+    position: relative;
+    width: 100%;
+    height: 100%;
+  }
+
+  &__img {
+    object-fit: cover;
+    object-position: center;
+  }
+
+  &__toast {
+    background-color: var(--bi-ink);
+    color: var(--bi-volt);
+    padding: clamp(1.3rem, 1.8vw, 1.8rem) clamp(2.2rem, 3.2vw, 3.4rem);
+    font-family: var(--bi-sans);
+    font-size: clamp(1.65rem, 2vw, 2.2rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    text-align: center;
+    max-width: 44ch;
+  }
+}

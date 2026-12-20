@@ -1,0 +1,78 @@
+@use "../../../../../styles/mixin" as *;
+
+.sl-intro {
+  max-width: 140rem;
+  margin-inline: auto;
+  padding: clamp(8.8rem, 11vw, 14rem) clamp(2.4rem, 4.5vw, 5.6rem);
+
+  @include respond(md) {
+    padding: 6.8rem 2.4rem;
+  }
+
+  &__grid {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 2.8rem;
+    align-items: start;
+
+    @include respond(md) {
+      grid-template-columns: 1fr;
+      gap: 2.4rem;
+    }
+  }
+
+  &__rail {
+    grid-column: 1 / span 3;
+    padding-top: 0.9rem;
+
+    @include respond(md) {
+      grid-column: 1;
+      padding-top: 0;
+    }
+  }
+
+  &__pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.7rem 1.5rem;
+    border-radius: 999px;
+    background-color: var(--sl-ink);
+    color: var(--sl-beige);
+    font-family: var(--sl-sans);
+    font-size: 1.25rem;
+    font-weight: 500;
+    line-height: 1;
+  }
+
+  &__text {
+    grid-column: 5 / span 8;
+    min-width: 0;
+    font-family: var(--sl-sans);
+    font-size: 3.5rem;
+    font-weight: 300;
+    line-height: 1.5;
+    color: var(--sl-ink);
+
+    @include respond(lg) {
+      grid-column: 4 / span 9;
+    }
+
+    @include respond(md) {
+      grid-column: 1;
+    }
+
+    .word-animation {
+      line-height: 1.16;
+      row-gap: 0.5rem;
+      column-gap: 1.1rem;
+
+      .word.small {
+        letter-spacing: -0.04em;
+      }
+
+      .shadow {
+        opacity: 0.14;
+      }
+    }
+  }
+}

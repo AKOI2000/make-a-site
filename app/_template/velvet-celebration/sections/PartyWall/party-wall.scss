@@ -1,0 +1,261 @@
+@use "../../../../../styles/mixin" as *;
+
+.vc-wishes-wrap {
+  width: 100%;
+  background-color: var(--vc-cream);
+}
+
+.vc-torn-seam {
+  display: block;
+  width: 100%;
+  height: clamp(2.6rem, 3.4vw, 4.4rem);
+  background-color: var(--vc-cream);
+  margin-bottom: -1px;
+}
+
+.vc-wishes {
+  width: 100%;
+  background-color: var(--vc-pink);
+  padding: clamp(5.6rem, 7vw, 8.8rem) clamp(2.4rem, 4.5vw, 5.6rem)
+    clamp(8rem, 10vw, 11.2rem);
+
+  &__wrap {
+    max-width: 124rem;
+    margin-inline: auto;
+  }
+
+  &__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 2rem;
+    flex-wrap: wrap;
+    margin-bottom: clamp(2.4rem, 3.2vw, 3.6rem);
+    color: var(--vc-cream);
+  }
+
+  &__title {
+    font-family: var(--vc-display);
+    font-weight: 800;
+    font-size: clamp(3.6rem, 4.6vw, 5.6rem);
+    line-height: 0.96;
+    letter-spacing: -0.03em;
+    text-transform: uppercase;
+  }
+
+  &__count {
+    font-family: var(--vc-sans);
+    font-size: 1.35rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    padding: 0.65rem 1.5rem;
+    border-radius: 999px;
+    background-color: var(--vc-ink);
+    color: var(--vc-cream);
+  }
+}
+
+.vc-stage {
+  background-color: var(--vc-ink);
+  color: var(--vc-on-dark);
+  border-radius: clamp(1.8rem, 2.5vw, 2.8rem);
+  padding: clamp(2.6rem, 4.4vw, 4.8rem) clamp(2.4rem, 4.8vw, 5.2rem);
+  display: flex;
+  flex-direction: column;
+  gap: clamp(2.8rem, 3.8vw, 4.2rem);
+
+  &__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.8rem;
+    padding-bottom: 2.4rem;
+    border-bottom: 1px solid var(--vc-on-dark-line);
+
+    @include respond(sm) {
+      flex-direction: column;
+      align-items: stretch;
+    }
+  }
+
+  // Horizontally scrollable pill strip handles 20+ guests cleanly without wrapping into a wall.
+  &__names {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    overflow-x: auto;
+    min-width: 0;
+    flex: 1;
+    padding-bottom: 0.4rem;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+
+  &__pill {
+    position: relative;
+    flex-shrink: 0;
+    padding: 0.85rem 1.8rem;
+    border-radius: 999px;
+    border: 1px solid var(--vc-on-dark-line);
+    background: transparent;
+    font-family: var(--vc-sans);
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--vc-on-dark-muted);
+    cursor: pointer;
+    transition:
+      color 180ms var(--vc-ease-out),
+      transform 140ms var(--vc-ease-out);
+
+    &:active {
+      transform: scale(0.96);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      &:hover {
+        color: var(--vc-on-dark);
+      }
+    }
+
+    &[data-active="true"] {
+      color: var(--vc-cream);
+      border-color: transparent;
+    }
+  }
+
+  &__pill-bg {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    border-radius: 999px;
+    background-color: var(--vc-pink);
+  }
+
+  &__pill-label {
+    position: relative;
+    z-index: 1;
+    white-space: nowrap;
+  }
+
+  &__nav {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    flex-shrink: 0;
+
+    @include respond(sm) {
+      justify-content: flex-end;
+    }
+  }
+
+  &__arrow {
+    width: 4.2rem;
+    height: 4.2rem;
+    border-radius: 50%;
+    border: 1px solid var(--vc-on-dark-line);
+    color: var(--vc-on-dark);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition:
+      background-color 180ms var(--vc-ease-out),
+      border-color 180ms var(--vc-ease-out),
+      transform 140ms var(--vc-ease-out);
+
+    &:active {
+      transform: scale(0.95);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      &:hover {
+        background-color: var(--vc-pink);
+        border-color: var(--vc-pink);
+      }
+    }
+  }
+
+  &__body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(24rem, 25vw, 31rem);
+    gap: clamp(3rem, 4.5vw, 5.4rem);
+    align-items: center;
+
+    @include respond(mdl) {
+      grid-template-columns: 1fr;
+      gap: 3.2rem;
+    }
+  }
+
+  &__copy {
+    display: flex;
+    flex-direction: column;
+    gap: 2.2rem;
+    min-width: 0;
+  }
+
+  &__quote {
+    font-family: var(--vc-sans);
+    font-size: clamp(1.9rem, 2.2vw, 2.6rem);
+    font-weight: 500;
+    line-height: 1.5;
+    letter-spacing: -0.02em;
+    color: var(--vc-on-dark);
+    max-width: 42ch;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    max-height: 42dvh;
+    overflow-y: auto;
+    padding-right: 0.8rem;
+    scrollbar-width: thin;
+    scrollbar-color: var(--vc-on-dark-line) transparent;
+  }
+
+  &__author {
+    font-family: var(--vc-script);
+    font-weight: 400;
+    font-size: clamp(3.4rem, 4vw, 4.6rem);
+    line-height: 1;
+    color: var(--vc-disc);
+  }
+}
+
+.vc-polaroid {
+  width: 100%;
+  max-width: 31rem;
+  background-color: var(--vc-cream);
+  padding: 1.2rem 1.2rem 3.4rem;
+  border-radius: 0.6rem;
+  justify-self: center;
+
+  &__img {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4 / 4.2;
+    overflow: hidden;
+    background-color: #3d1227;
+  }
+
+  &__photo {
+    object-fit: cover;
+    object-position: center 22%;
+  }
+
+  &__mono {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--vc-blush);
+
+    span {
+      font-family: var(--vc-script);
+      font-size: 9rem;
+      color: var(--vc-pink);
+    }
+  }
+}

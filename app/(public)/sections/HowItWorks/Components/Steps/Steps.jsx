@@ -1,65 +1,39 @@
-
-"use client";
-
-import { useState } from "react";
 import Step from "../Step/Step";
 import "./Steps.scss";
 
+// All three steps are visible at once, each with a real screenshot of
+// that step, so visitors can read the whole process in one glance.
 const steps = [
   {
     step: "01",
-    heading: "Sign in with Google",
-    text: "Create your account and get ready to make something meaningful. Your perfect birthday surprise starts here.",
-    imgLink:
-      "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=1200&q=85",
-    label: "GET STARTED",
+    heading: "Add your photos and a letter",
+    text: "Choose your photos, add captions and write a letter in your own words. You see it come together as you type.",
+    img: "/how-it-works/editor.png",
+    alt: "The Make-A-Site editor with photo upload and letter fields",
   },
   {
     step: "02",
-    heading: "Create their space",
-    text: "Start with a beautifully designed birthday website, ready for you to make your own. Add photographs, write personal messages, share birthday wishes and bring your favourite moments together.",
-    imgLink:
-      "https://images.unsplash.com/photo-1511988617509-a57c8a288659?auto=format&fit=crop&w=1200&q=85",
-    label: "MAKE IT PERSONAL",
+    heading: "Friends write their wishes",
+    text: "Share the guestbook link. Friends add a wish and a photo, and it appears on the site.",
+    img: "/how-it-works/guestbook.png",
+    alt: "The guestbook form: Write Amara a birthday wish",
   },
   {
     step: "03",
-    heading: "Publish",
-    text: "Publish your website and share the link. Their birthday surprise is ready to be opened, explored and remembered.",
-    imgLink:
-      "https://images.unsplash.com/photo-1513151233558-d860c5398176?auto=format&fit=crop&w=1200&q=85",
-    label: "SHARE THE LOVE",
+    heading: "Send them one link",
+    text: "Publish when you're ready and send them the link. It opens on any phone, no app needed.",
+    img: "/how-it-works/site.png",
+    alt: "The finished birthday website opening with a neon Happy Birthday sign",
   },
 ];
 
 function Steps() {
-  const [activeStep, setActiveStep] = useState(null);
-
   return (
-    <div className="steps">
-      <div className="steps__grid" aria-label="How it works">
-        {steps.map((step) => (
-          <Step
-            key={step.step}
-            {...step}
-            isActive={activeStep === step.step}
-            onActivate={() => setActiveStep(step.step)}
-            onPointerEnter={(event) => {
-              if (event.pointerType === "mouse") {
-                setActiveStep(step.step);
-              }
-            }}
-            onPointerLeave={(event) => {
-              if (event.pointerType === "mouse") {
-                setActiveStep(null);
-              }
-            }}
-            onFocus={() => setActiveStep(step.step)}
-            onBlur={() => setActiveStep(null)}
-          />
-        ))}
-      </div>
-    </div>
+    <ol className="steps__grid" aria-label="How it works">
+      {steps.map((step) => (
+        <Step key={step.step} {...step} />
+      ))}
+    </ol>
   );
 }
 

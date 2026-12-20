@@ -1,0 +1,153 @@
+@use "../../../../../styles/mixin" as *;
+
+.sl-letter {
+  position: relative;
+  height: 235dvh;
+  background-color: var(--sl-beige);
+  border-bottom: 1px solid var(--sl-rule);
+
+  @media (prefers-reduced-motion: reduce) {
+    height: auto;
+  }
+
+  &__sticky {
+    position: sticky;
+    top: 0;
+    min-height: 100dvh;
+    padding: clamp(5.2rem, 7vw, 9.6rem) clamp(2rem, 4.5vw, 5.6rem);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    @media (prefers-reduced-motion: reduce) {
+      position: static;
+      min-height: auto;
+    }
+  }
+
+  &__perspective {
+    width: min(76rem, 100%);
+    perspective: 1800px;
+  }
+
+  &__sheet {
+    display: flex;
+    flex-direction: column;
+    transform-style: preserve-3d;
+  }
+
+  &__panel {
+    position: relative;
+    background-color: var(--sl-paper);
+    color: var(--sl-ink);
+    padding-inline: clamp(2.6rem, 6vw, 7.6rem);
+    backface-visibility: hidden;
+    overflow: hidden;
+
+    &--top {
+      padding-top: clamp(4.2rem, 6vw, 6.8rem);
+      padding-bottom: clamp(2.2rem, 3vw, 3rem);
+      transform-origin: bottom center;
+    }
+
+    &--mid {
+      padding-block: clamp(2.2rem, 3vw, 3rem);
+      transform-origin: center center;
+    }
+
+    &--bot {
+      padding-top: clamp(2.2rem, 3vw, 3rem);
+      padding-bottom: clamp(4.2rem, 6vw, 6.4rem);
+      transform-origin: top center;
+    }
+  }
+
+  &__shade {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+
+    &--top {
+      background: linear-gradient(
+        180deg,
+        transparent 56%,
+        var(--sl-paper-deep) 100%
+      );
+      border-bottom: 1px solid var(--sl-rule);
+    }
+
+    &--mid {
+      background: linear-gradient(
+        180deg,
+        var(--sl-paper-fold) 0%,
+        transparent 24%,
+        transparent 76%,
+        var(--sl-paper-fold) 100%
+      );
+      border-bottom: 1px solid var(--sl-rule);
+    }
+
+    &--bot {
+      background: linear-gradient(
+        180deg,
+        var(--sl-paper-deep) 0%,
+        transparent 38%
+      );
+    }
+  }
+
+  &__content {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2.2rem;
+  }
+
+  &__greeting {
+    font-family: var(--sl-display-serif);
+    font-weight: 400;
+    font-size: clamp(3.8rem, 4.8vw, 5.2rem);
+    line-height: 1.15;
+    letter-spacing: 0;
+    color: var(--sl-ink);
+  }
+
+  &__body {
+    font-family: var(--sl-sans);
+    font-size: clamp(1.65rem, 1.75vw, 1.8rem);
+    line-height: 1.72;
+    color: var(--sl-ink-2);
+    max-width: 56ch;
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+  }
+
+  &__sign {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1.2rem 2.4rem;
+    padding-top: 2.2rem;
+    border-top: 1px solid var(--sl-rule);
+  }
+
+  &__closing {
+    font-family: var(--sl-sans);
+    font-size: 1.45rem;
+    color: var(--sl-muted);
+  }
+
+  &__signature {
+    font-family: var(--sl-display-serif);
+    font-style: normal;
+    font-weight: 400;
+    font-size: clamp(3.2rem, 4vw, 4.2rem);
+    line-height: 1.15;
+    letter-spacing: 0;
+    color: var(--sl-ink);
+  }
+}

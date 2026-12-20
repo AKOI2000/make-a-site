@@ -7,10 +7,16 @@ import { templates } from "@/lib/templates/registry";
 
 // Native radio buttons: arrow keys move between templates, and screen
 // readers announce "1 of N, selected".
-export default function TemplateSelection({ selectedTemplate, onSelect }) {
+export default function TemplateSelection({
+  selectedTemplate,
+  onSelect,
+  hideLegend = false,
+}) {
   return (
     <fieldset className="template-selection">
-      <legend className="template-selection__legend">Template</legend>
+      {!hideLegend && (
+        <legend className="template-selection__legend">Template</legend>
+      )}
 
       <div className="template-selection__list">
         {templates.map((template) => (

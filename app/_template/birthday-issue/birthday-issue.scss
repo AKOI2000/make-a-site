@@ -1,0 +1,39 @@
+/* hallmark v2.0.0 · theme: custom (volt acid-chartreuse) · posture: committed · axes: dark/poster-grotesk/volt-chartreuse */
+@use "../../../styles/mixin" as *;
+
+.bi-template {
+  --bi-ink: #111111;
+  --bi-surface: #1a1a18;
+  --bi-volt: #c8ee19;
+  --bi-chalk: #f5f5f0;
+  --bi-muted: rgba(245, 245, 240, 0.56);
+  --bi-line: rgba(245, 245, 240, 0.14);
+  --bi-line-strong: rgba(245, 245, 240, 0.34);
+  --bi-ink-line: rgba(17, 17, 17, 0.22);
+  --bi-lightbox-bg: rgba(10, 10, 10, 0.94);
+
+  --bi-display: var(--font-anton), Impact, sans-serif;
+  --bi-sans: var(--font-space-grotesk), var(--font-jakarta), system-ui, sans-serif;
+  --bi-mono: var(--font-mono), ui-monospace, monospace;
+
+  --bi-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+
+  position: relative;
+  min-height: 100dvh;
+  width: 100%;
+  overflow-x: clip;
+  background-color: var(--bi-ink);
+  color: var(--bi-chalk);
+  font-family: var(--bi-sans);
+  font-synthesis: none;
+
+  ::selection {
+    background-color: var(--bi-volt);
+    color: var(--bi-ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--bi-volt);
+    outline-offset: 3px;
+  }
+}

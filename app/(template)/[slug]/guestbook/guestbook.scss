@@ -1,125 +1,112 @@
-@use "../../../../styles/variables.scss" as *;
 @use "../../../../styles/mixin" as *;
 
+// The guestbook takes its colours and fonts from the website's template
+// (guestbookTheme in the template's config.js, applied by page.js as inline
+// custom properties). These are the neutral light defaults for any template
+// that does not set them.
 .public-guestbook {
+  --gb-bg: #faf8f5;
+  --gb-surface: #ffffff;
+  --gb-text: #2b241e;
+  --gb-ink: #4a4038;
+  --gb-muted: rgb(43 36 30 / 64%);
+  --gb-line: rgb(43 36 30 / 14%);
+  --gb-line-strong: rgb(43 36 30 / 30%);
+  --gb-field: #ffffff;
+  --gb-danger: #b42318;
+  --gb-avatar-tone: #c9b8a6;
+  --gb-font: var(--font-body);
+  --gb-display: var(--font-display);
+  // The wish card's name sits on a dark photo overlay in every theme.
+  --gb-on-photo: #fff;
+  --gb-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+
   min-height: 100vh;
-  padding: 6rem 2rem;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  background: #faf8f5;
-  color: #302923;
-
-  &__header {
-    width: 100%;
-    max-width: 62rem;
-    margin-bottom: 4rem;
-    text-align: center;
-  }
-
-  &__eyebrow {
-    margin-bottom: 1.2rem;
-    font-size: 1.2rem;
-    font-weight: 600;
-    letter-spacing: 0.2em;
-    color: #9b7653;
-  }
+  min-height: 100dvh;
+  padding: 7.2rem 2.4rem 6.4rem;
+  overflow-x: clip;
+  background: var(--gb-bg);
+  color: var(--gb-text);
+  font-family: var(--gb-font), system-ui, sans-serif;
 
   h1 {
-    margin: 0 0 1.6rem;
-    font-size: clamp(3.2rem, 6vw, 5.6rem);
+    margin: 0;
+    min-width: 0;
+    color: var(--gb-text);
+    font-family: var(--gb-font), system-ui, sans-serif;
+    font-size: clamp(3.2rem, 4.4vw, 4.8rem);
     font-weight: 500;
     line-height: 1.1;
+    letter-spacing: -0.01em;
+    text-align: left;
+    text-wrap: balance;
+    overflow-wrap: break-word;
   }
 
-  &__header > p:last-child {
-    max-width: 48rem;
-    margin: 0 auto;
-    font-size: 1.6rem;
-    line-height: 1.7;
-    color: #756b62;
+  :focus-visible {
+    outline: 0.2rem solid var(--gb-text);
+    outline-offset: 0.3rem;
   }
 
-  &__notice,
-  &__form {
-    width: 100%;
-    max-width: 54rem;
-    padding: 3.2rem;
-    border: 1px solid #e8ded2;
-    border-radius: 1.6rem;
-    background: #fff;
-    text-align: center;
-    box-shadow: 0 1rem 3rem rgb(48 41 35 / 4%);
+  @include respond(sm) {
+    padding: 4.8rem 2rem 4.8rem;
+  }
+}
 
-    h2 {
-      margin: 0 0 1.2rem;
-      font-size: 2.4rem;
-      font-weight: 500;
+// Shared buttons: the primary is paper on night, like the site's text.
+.guestbook-button {
+  @include pressable;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 5.2rem;
+  padding: 0 2.4rem;
+
+  border: 0.1rem solid var(--gb-line-strong);
+  border-radius: 1rem;
+  background: transparent;
+  color: var(--gb-text);
+  font: inherit;
+  font-size: 1.6rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    transform 160ms var(--gb-ease-out),
+    background-color 150ms ease,
+    border-color 150ms ease,
+    opacity 150ms ease;
+
+  &--primary {
+    border-color: var(--gb-text);
+    background: var(--gb-text);
+    color: var(--gb-bg);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      border-color: var(--gb-text);
     }
 
-    p {
-      margin: 0;
-      font-size: 1.5rem;
-      line-height: 1.7;
-      color: #756b62;
-
-      & + p {
-        margin-top: 1rem;
-      }
-    }
-  }
-
-  &__footer {
-    margin-top: 3.2rem;
-    text-align: center;
-
-    a {
-      display: inline-block;
-      font-size: 1.4rem;
-      color: #8b6848;
-      text-decoration: underline;
-      text-underline-offset: 0.4rem;
-      transition: color 0.2s ease;
-
-      &:hover {
-        color: #60452e;
-      }
-
-      &:focus-visible {
-        outline: 2px solid currentColor;
-        outline-offset: 4px;
-      }
+    &--primary:hover {
+      opacity: 0.88;
     }
   }
 }
 
-@media (max-width: 600px) {
-  .public-guestbook {
-    padding: 4rem 1.6rem;
+.guestbook-notice {
+  display: flex;
+  flex-direction: column;
+  gap: 1.6rem;
+  max-width: 52rem;
+  margin: 0 auto;
+  padding-top: 8vh;
 
-    &__header {
-      margin-bottom: 3rem;
-    }
-
-    &__eyebrow {
-      font-size: 1rem;
-    }
-
-    &__header > p:last-child {
-      font-size: 1.4rem;
-    }
-
-    &__notice,
-    &__form {
-      padding: 2.4rem 1.8rem;
-
-      h2 {
-        font-size: 2rem;
-      }
-
-      p {
-        font-size: 1.4rem;
-      }
-    }
+  &__text {
+    margin: 0;
+    color: var(--gb-muted);
+    font-size: 1.7rem;
+    line-height: 1.6;
   }
 }

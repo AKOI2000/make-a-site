@@ -1,0 +1,47 @@
+/* hallmark v2.0.0 · theme: custom (sunlit-linen editorial-beige) · posture: committed · axes: light/grotesk-serif-condensed/eucalyptus-night */
+@use "../../../styles/mixin" as *;
+
+.sl-template {
+  --sl-beige: #eae9e1;
+  --sl-paper: #f6f5f0;
+  --sl-paper-fold: #e9e7de;
+  --sl-paper-deep: #dfddd3;
+  --sl-dark: #0d1511;
+  --sl-dark-soft: #15211b;
+  --sl-ink: #111111;
+  --sl-ink-2: #3a3935;
+  --sl-muted: #6c6a62;
+  --sl-rule: rgba(17, 17, 17, 0.14);
+  --sl-rule-strong: rgba(17, 17, 17, 0.78);
+  --sl-on-dark: #f4f2ec;
+  --sl-on-dark-muted: rgba(244, 242, 236, 0.46);
+  --sl-on-dark-line: rgba(244, 242, 236, 0.15);
+  --sl-lightbox-bg: rgba(13, 21, 17, 0.92);
+
+  --sl-sans: var(--font-kripa), var(--font-jakarta), system-ui, sans-serif;
+  --sl-display-serif: var(--font-imperial-script), Georgia, cursive;
+  --sl-condensed: var(--font-big-shoulders), var(--font-kripa), sans-serif;
+  --sl-editorial-serif: var(--font-imperial-script), Georgia, cursive;
+
+  --sl-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --sl-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+
+  position: relative;
+  min-height: 100dvh;
+  width: 100%;
+  overflow-x: clip;
+  background-color: var(--sl-beige);
+  color: var(--sl-ink);
+  font-family: var(--sl-sans);
+  font-synthesis: none;
+
+  ::selection {
+    background-color: var(--sl-dark);
+    color: var(--sl-beige);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--sl-ink);
+    outline-offset: 3px;
+  }
+}

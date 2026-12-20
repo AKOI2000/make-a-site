@@ -29,6 +29,24 @@ const birthdayClassic = {
   // Starter content for a new website.
   defaultContent: defaultBirthdayContent,
 
+  // The guestbook page's colours and fonts, so guests feel they are on the
+  // same site. Any key left out uses the guestbook's neutral light theme
+  // (see guestbook.scss). Fonts are the CSS variables from app/fonts.js.
+  guestbookTheme: {
+    background: "#0a0a0a",
+    surface: "#1c1c1c",
+    text: "#f2ede2",
+    ink: "#d8d3c6",
+    muted: "rgb(242 237 226 / 62%)",
+    line: "rgb(242 237 226 / 16%)",
+    lineStrong: "rgb(242 237 226 / 34%)",
+    field: "rgb(242 237 226 / 5%)",
+    danger: "#f2a093",
+    avatarTone: "#8a8272",
+    bodyFont: "var(--font-body)",
+    displayFont: "var(--font-display)",
+  },
+
   // Content blocks the editor is allowed to change for this template.
   editableContent: ["intro", "envelope", "finalPhotograph"],
 };

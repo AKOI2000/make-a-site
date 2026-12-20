@@ -1,6 +1,8 @@
 import { createHmac, randomUUID } from "node:crypto";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 
+import { MAX_WISHES, validateWishText } from "@/lib/guestbook-rules";
+import { VISITOR_COOKIE, isValidVisitorId } from "@/lib/guestbook-visitor";
 import { prisma } from "@/lib/prisma";
 import { revalidatePublicWebsite } from "@/lib/revalidate";
 import { deleteObjectQuietly, putWebpImage } from "@/lib/storage";
@@ -13,10 +15,6 @@ import {
 
 export const runtime = "nodejs";
 
-const MAX_WISHES = 20;
-const MAX_NAME_LENGTH = 80;
-const MAX_MESSAGE_LENGTH = 2000;
-const VISITOR_COOKIE = "gift_guest_visitor";
 const VISITOR_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 
 const GUESTBOOK_CLOSED_MESSAGE =
@@ -69,15 +67,6 @@ async function isRateLimited(ip) {
 
     return false;
   }
-}
-
-function isValidVisitorId(value) {
-  return (
-    typeof value === "string" &&
-    /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
-      value,
-    )
-  );
 }
 
 function getVisitorCookieHeader(visitorId) {
@@ -136,32 +125,13 @@ export async function POST(request, { params }) {
 
     const formData = await request.formData();
 
-    const rawName = formData.get("guestName");
-    const rawMessage = formData.get("message");
+    const { guestName, message, error: textError } = validateWishText(
+      formData.get("guestName"),
+      formData.get("message"),
+    );
 
-    if (
-      typeof rawName !== "string" ||
-      typeof rawMessage !== "string"
-    ) {
-      return errorResponse("A name and message are required.", 400);
-    }
-
-    const guestName = rawName.trim();
-    const message = rawMessage.trim();
-
-    if (!guestName) {
-      return errorResponse("Please enter your name.", 400);
-    }
-
-    if (!message) {
-      return errorResponse("Please enter a birthday wish.", 400);
-    }
-
-    if (
-      guestName.length > MAX_NAME_LENGTH ||
-      message.length > MAX_MESSAGE_LENGTH
-    ) {
-      return errorResponse("Your name or message is too long.", 400);
+    if (textError) {
+      return errorResponse(textError, 400);
     }
 
     const fileValue = formData.get("photo");

@@ -1,0 +1,25 @@
+// Sits on the page's own background: the template's colours are not known
+// until the page loads.
+.guestbook-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 2.4rem;
+
+  &__text {
+    margin: 0;
+    color: currentColor;
+    font-family: var(--font-body), system-ui, sans-serif;
+    font-size: 1.6rem;
+    opacity: 0.7;
+    animation: guestbook-loading-in 200ms ease-out 400ms both;
+  }
+}
+
+@keyframes guestbook-loading-in {
+  from {
+    opacity: 0;
+  }
+}

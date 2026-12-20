@@ -1,0 +1,141 @@
+@use "../../../../../styles/mixin" as *;
+
+.sl-finale {
+  position: relative;
+  height: 220dvh;
+  background-color: var(--sl-beige);
+
+  @media (prefers-reduced-motion: reduce) {
+    height: auto;
+  }
+
+  &__sticky {
+    position: sticky;
+    top: 0;
+    min-height: 100dvh;
+    width: 100%;
+    padding: clamp(4.8rem, 6vw, 8rem) clamp(2rem, 3.6vw, 4.8rem);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+
+    @media (prefers-reduced-motion: reduce) {
+      position: static;
+    }
+  }
+
+  &__poster {
+    width: 100%;
+    max-width: 138rem;
+    margin-inline: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3rem;
+  }
+
+  // Symmetric 1fr / photo / 1fr keeps the photograph mathematically dead-center,
+  // while align-items: stretch lets HAPPY anchor to top (flex-start) and BIRTHDAY to bottom (flex-end).
+  &__lockup {
+    width: 100%;
+    display: grid;
+    grid-template-columns:
+      minmax(0, 1fr)
+      clamp(20rem, 22vw, 31rem)
+      minmax(0, 1fr);
+    gap: clamp(1.8rem, 2.6vw, 3.6rem);
+    align-items: stretch;
+
+    @include respond(md) {
+      grid-template-columns: 1fr;
+      justify-items: center;
+      gap: 1.8rem;
+    }
+  }
+
+  &__word {
+    font-family: var(--sl-condensed);
+    font-weight: 800;
+    // Sized against the longer side so the centered photo never shifts and neither word ever clips.
+    font-size: clamp(5rem, calc(84vw / var(--max-side-chars, 8)), 16.5rem);
+    line-height: 0.82;
+    letter-spacing: -0.02em;
+    text-transform: uppercase;
+    color: var(--sl-ink);
+    white-space: nowrap;
+    min-width: 0;
+
+    &--left {
+      justify-self: end;
+      align-self: start;
+      text-align: right;
+    }
+
+    &--right {
+      justify-self: start;
+      align-self: end;
+      text-align: left;
+    }
+
+    @include respond(md) {
+      font-size: clamp(5.8rem, 15vw, 9.6rem);
+      align-self: center;
+      justify-self: center;
+      text-align: center;
+    }
+  }
+
+  &__photo-slot {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4 / 4.8;
+    border-radius: 1rem;
+    overflow: hidden;
+    background-color: var(--sl-dark);
+
+    @include respond(md) {
+      width: min(30rem, 74vw);
+    }
+  }
+
+  &__photo-inner {
+    position: relative;
+    width: 100%;
+    height: 100%;
+  }
+
+  &__img {
+    object-fit: cover;
+    object-position: center;
+  }
+
+  &__toast {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.6rem;
+    text-align: center;
+  }
+
+  &__stem {
+    display: block;
+    width: 1px;
+    height: 3.6rem;
+    background-color: var(--sl-rule-strong);
+    transform-origin: top center;
+  }
+
+  &__line2 {
+    font-family: var(--sl-editorial-serif);
+    font-style: normal;
+    font-weight: 400;
+    font-size: clamp(3rem, 3.6vw, 4.4rem);
+    line-height: 1.2;
+    letter-spacing: 0;
+    color: var(--sl-ink-2);
+    max-width: 30ch;
+    text-wrap: balance;
+  }
+}

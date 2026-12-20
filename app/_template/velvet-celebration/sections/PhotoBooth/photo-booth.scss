@@ -1,0 +1,263 @@
+@use "../../../../../styles/mixin" as *;
+
+.vc-lookbook {
+  width: 100%;
+  background-color: var(--vc-cream);
+  border-top: 1.5px solid var(--vc-line);
+  padding: clamp(6.8rem, 8.5vw, 10.4rem) clamp(2.4rem, 4.5vw, 5.6rem)
+    clamp(8.8rem, 11vw, 12.4rem);
+
+  &__inner {
+    max-width: 136rem;
+    margin-inline: auto;
+  }
+
+  &__head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 2.4rem;
+    flex-wrap: wrap;
+    margin-bottom: clamp(3.6rem, 4.8vw, 5.2rem);
+  }
+
+  &__title {
+    font-family: var(--vc-display);
+    font-weight: 800;
+    font-size: clamp(3.8rem, 5.4vw, 6.8rem);
+    line-height: 0.92;
+    letter-spacing: -0.035em;
+    text-transform: uppercase;
+    color: var(--vc-ink);
+
+    span {
+      display: block;
+      color: var(--vc-pink);
+    }
+  }
+
+  &__controls {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  &__counter {
+    font-family: var(--vc-sans);
+    font-size: 1.35rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--vc-muted);
+    margin-right: 0.6rem;
+  }
+
+  &__btn {
+    width: 4.4rem;
+    height: 4.4rem;
+    border-radius: 50%;
+    border: 1.5px solid var(--vc-ink);
+    background-color: var(--vc-cream);
+    color: var(--vc-ink);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition:
+      background-color 180ms var(--vc-ease-out),
+      color 180ms var(--vc-ease-out),
+      transform 140ms var(--vc-ease-out);
+
+    &:active {
+      transform: scale(0.95);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      &:hover {
+        background-color: var(--vc-pink);
+        border-color: var(--vc-pink);
+        color: var(--vc-cream);
+      }
+    }
+  }
+
+  &__grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(2rem, 2.5vw, 2.8rem);
+
+    &[data-count="1"] {
+      grid-template-columns: minmax(0, 44rem);
+      justify-content: center;
+    }
+
+    &[data-count="2"] {
+      grid-template-columns: repeat(2, minmax(0, 46rem));
+      justify-content: center;
+    }
+
+    @include respond(mdl) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+
+      &[data-count="1"],
+      &[data-count="2"] {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @include respond(sm) {
+      grid-template-columns: 1fr;
+
+      &[data-count="1"],
+      &[data-count="2"] {
+        grid-template-columns: 1fr;
+      }
+    }
+  }
+}
+
+.vc-card {
+  display: flex;
+  flex-direction: column;
+  gap: 1.4rem;
+  min-width: 0;
+
+  &__mat {
+    width: 100%;
+    aspect-ratio: 4 / 4.8;
+    padding: clamp(1.6rem, 2vw, 2.2rem);
+    border: 1.5px solid var(--vc-ink);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 180ms var(--vc-ease-out);
+
+    &--pink {
+      background-color: var(--vc-pink);
+    }
+
+    &--ink {
+      background-color: var(--vc-ink);
+    }
+
+    &--blush {
+      background-color: var(--vc-blush);
+    }
+
+    &:active {
+      transform: scale(0.98);
+    }
+  }
+
+  &__frame {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    max-width: 100%;
+    max-height: 100%;
+    overflow: hidden;
+    border: 1.5px solid var(--vc-ink);
+    background-color: var(--vc-cream);
+  }
+
+  // Preserves each upload's natural aspect ratio inside its studio color-block mat.
+  &__img {
+    display: block;
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: clamp(26rem, 36vw, 40rem);
+    object-fit: cover;
+    transition: transform 360ms var(--vc-ease-out);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    &__mat:hover &__img {
+      transform: scale(1.035);
+    }
+  }
+
+  &__meta {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1.2rem;
+  }
+
+  &__caption {
+    font-family: var(--vc-sans);
+    font-size: 1.55rem;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    color: var(--vc-ink);
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__num {
+    font-family: var(--vc-display);
+    font-weight: 800;
+    font-size: 1.5rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--vc-pink-ink);
+    flex-shrink: 0;
+  }
+}
+
+.vc-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 400;
+  padding: clamp(2rem, 4vw, 4.8rem);
+  background-color: var(--vc-lightbox-bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  &__close {
+    position: fixed;
+    top: 2.2rem;
+    right: 2.4rem;
+    min-height: 4rem;
+    padding: 0 1.8rem;
+    border-radius: 999px;
+    background-color: var(--vc-pink);
+    color: var(--vc-cream);
+    font-family: var(--vc-sans);
+    font-size: 1.35rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 140ms var(--vc-ease-out);
+
+    &:active {
+      transform: scale(0.96);
+    }
+  }
+
+  &__frame {
+    max-width: min(92rem, 92vw);
+    max-height: 86dvh;
+    display: flex;
+    flex-direction: column;
+    gap: 1.4rem;
+  }
+
+  &__img {
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 74dvh;
+    border: 2px solid var(--vc-cream);
+    object-fit: contain;
+    background-color: var(--vc-ink);
+  }
+
+  &__caption {
+    font-family: var(--vc-sans);
+    font-size: 1.55rem;
+    font-weight: 600;
+    color: var(--vc-cream);
+  }
+}

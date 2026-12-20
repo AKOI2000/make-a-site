@@ -2,61 +2,86 @@
 @use "../../../styles/variables" as *;
 
 .signin {
+  --signin-ink: #24211f;
+  --signin-muted: #6f6b63;
+  --signin-deep: #2e0219;
+  --signin-ease: cubic-bezier(0.23, 1, 0.32, 1);
+
   display: grid;
-  grid-template-columns: 1fr 0.9fr;
-  height: 100vh;
-  overflow: hidden;
-  background: #fff;
-  color: #24211f;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
+  min-height: 100dvh;
+  background: var(--color-paper);
+  color: var(--signin-ink);
 
   &__content {
     display: flex;
     flex-direction: column;
     justify-content: space-between;
+    gap: 4rem;
     padding: 4rem;
-    height: 100vh;
   }
 
   &__brand {
     width: fit-content;
-    color: var(--color-black);
+    color: var(--signin-ink);
     font-size: 2.5rem;
-    font-weight: 600;
-    letter-spacing: -0.06em;
+    font-weight: 700;
+    letter-spacing: -0.05em;
     text-decoration: none;
+
+    span {
+      color: var(--color-home-fg);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--color-home-bg);
+      outline-offset: 4px;
+    }
   }
 
   &__body {
     width: 100%;
-    // max-width: 42rem;
-    margin: 6rem auto;
+    max-width: 56rem;
   }
 
-  &__eyebrow,
-  &__visual-label {
-    display: block;
-    margin-bottom: 1rem;
-    color: #99765e;
-    font-size: 1rem;
-    font-weight: 200;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
+  &__free {
+    display: inline-block;
+    margin-bottom: 1.8rem;
+    padding: 0.5rem 1.2rem;
+    border-radius: 999px;
+    background: #fde3f1;
+    color: var(--color-home-bg);
+    font-size: 1.3rem;
+    font-weight: 600;
   }
 
   h1 {
     margin: 0;
-    font-size: clamp(3.6rem, 5vw, 6.4rem);
+    font-size: clamp(3.8rem, 4.6vw, 6.4rem);
     font-weight: 600;
     letter-spacing: -0.06em;
-    line-height: 1.1;
+    line-height: 1.06;
     text-align: left;
+    text-wrap: balance;
   }
 
-  &__description {
-    margin: 1rem 0 3.2rem;
-    color: #77716d;
-    font-size: 1.6rem;
-    line-height: 1.8;
+  & &__description {
+    margin: 1.8rem 0 3.2rem;
+    max-width: 46ch;
+    color: var(--signin-muted);
+    font-size: 1.7rem;
+    font-weight: 400;
+    line-height: 1.7;
+  }
+
+  & &__error {
+    margin: -1.2rem 0 2rem;
+    padding: 1.2rem 1.4rem;
+    border-radius: 1.2rem;
+    background: #fbe9e6;
+    color: #8a2a1c;
+    font-size: 1.4rem;
+    font-weight: 500;
   }
 
   &__form {
@@ -70,152 +95,218 @@
     gap: 1.2rem;
     width: 100%;
     min-height: 5.6rem;
-    padding: 1.4rem 2rem;
-    border: 1px solid #dedbd8;
-    border-radius: 0.8rem;
-    background: #fff;
-    color: #24211f;
+    padding: 1.2rem 2rem;
+    border: 1px solid var(--signin-ink);
+    border-radius: 999px;
+    background: var(--signin-ink);
+    color: var(--color-paper);
     font: inherit;
     font-size: 1.5rem;
     font-weight: 600;
     cursor: pointer;
     transition:
-      background 0.2s ease,
-      border-color 0.2s ease,
-      transform 0.2s ease;
+      transform 160ms var(--signin-ease),
+      opacity 200ms ease;
 
-    &:hover {
-      border-color: #24211f;
-      background: #faf8f6;
+    &:active:not(:disabled) {
+      transform: scale(0.97);
     }
 
-    &:active {
-      transform: scale(0.99);
+    &:disabled {
+      opacity: 0.75;
+      cursor: progress;
     }
 
     &:focus-visible {
-      outline: 2px solid #99765e;
+      outline: 2px solid var(--color-home-bg);
       outline-offset: 3px;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      &:hover:not(:disabled) {
+        opacity: 0.9;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      &:active:not(:disabled) {
+        transform: none;
+      }
     }
   }
 
-  &__google-icon {
-    width: 2rem;
-    height: 2rem;
+  &__google {
+    display: grid;
+    place-items: center;
+    width: 2.8rem;
+    height: 2.8rem;
+    border-radius: 50%;
+    background: #fff;
     flex-shrink: 0;
+
+    svg {
+      width: 1.6rem;
+      height: 1.6rem;
+    }
   }
 
-  &__note {
-    margin: 1.8rem 0 0;
-    color: #89827d;
+  & &__note {
+    margin: 1.6rem 0 0;
+    color: var(--signin-muted);
     font-size: 1.3rem;
     text-align: center;
+
+    a {
+      color: var(--signin-ink);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+
+      &:focus-visible {
+        outline: 2px solid var(--color-home-bg);
+        outline-offset: 2px;
+      }
+    }
   }
 
   &__footer {
-    color: #89827d;
-    font-size: 1.2rem;
+    color: var(--signin-muted);
+    font-size: 1.3rem;
   }
 
+  // The maroon side: the product picture, then the closing line. The
+  // panel uses the picture's own deep edge colour, and the picture fades
+  // into it, so there is no seam.
   &__visual {
-    position: relative;
     display: flex;
-    align-items: flex-end;
-    min-height: 100vh;
-    overflow: hidden;
-    padding: 7%;
-    background: var(--color-home-bg);
+    flex-direction: column;
+    justify-content: center;
+    gap: 2rem;
+    min-width: 0;
+    padding: 4rem 0 6rem;
+    background: var(--signin-deep);
+    color: #fff;
+    overflow: clip;
   }
 
-  &__visual-overlay {
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(
-      135deg,
-      rgba(125, 89, 66, 0.08),
-      rgba(37, 26, 22, 0.18)
-    );
-    pointer-events: none;
+  &__art img {
+    display: block;
+    width: 100%;
+    height: auto;
+    mask-image: radial-gradient(closest-side at 50% 50%, #000 62%, transparent 100%);
+  }
+
+  // Desktop: exactly one screen tall. The picture takes whatever height
+  // is left after the closing line and shrinks to fit, so big screens
+  // never scroll. Very short windows keep normal scrolling instead.
+  @media (min-width: 901px) and (min-height: 620px) {
+    height: 100dvh;
+    grid-template-rows: minmax(0, 1fr);
+
+    &__content,
+    &__visual {
+      min-height: 0;
+    }
+
+    &__content {
+      padding: clamp(2.4rem, 4.5vh, 4rem) 4rem;
+      gap: 2rem;
+    }
+
+    h1 {
+      font-size: clamp(3.6rem, min(4.6vw, 7.4vh), 6.4rem);
+    }
+
+    &__visual {
+      justify-content: flex-start;
+    }
+
+    &__art {
+      flex: 1;
+      min-height: 0;
+
+      img {
+        height: 100%;
+        object-fit: contain;
+      }
+    }
   }
 
   &__visual-content {
-    position: relative;
-    z-index: 1;
-    // max-width: 48rem;
-    color: #fff;
-
-    .signin__visual-label {
-      color: #ead5c3;
-      font-weight: 200;
-      font-size: 1rem;
-    }
+    padding: 0 7%;
 
     p {
       margin: 0;
-      font-size: clamp(3.2rem, 4vw, 5.4rem);
+      color: #fff;
+      font-size: clamp(3.2rem, 3.6vw, 5rem);
       font-weight: 500;
       letter-spacing: -0.06em;
-      line-height: 1.12;
+      line-height: 1.1;
     }
   }
 
   &__visual-caption {
     display: block;
-    margin-top: 2rem;
+    margin-top: 1.4rem;
     color: rgba(255, 255, 255, 0.78);
-    font-size: 1.4rem;
+    font-size: 1.5rem;
   }
 
+  // Phones and small tablets: the picture becomes a band on top, under a
+  // slim dark bar with the logo.
   @media (max-width: 900px) {
-    grid-template-columns: 1fr;
-
-    &__content {
-      min-height: 100vh;
-      padding: 3rem 7%;
-    }
-
-    &__body {
-      margin: 7rem auto;
-    }
+    grid-template-columns: minmax(0, 1fr);
 
     &__visual {
+      order: -1;
+      padding: 0;
+      gap: 0;
+    }
+
+    &__visual-content {
+      display: none;
+    }
+
+    &__art img {
+      max-height: 34rem;
+      object-fit: cover;
+      object-position: center 30%;
+    }
+
+    &__content {
+      padding: 2.4rem 2rem 2.8rem;
+      gap: 3rem;
+    }
+
+    &__brand {
       display: none;
     }
 
     h1 {
-      max-width: 50rem;
-      font-size: clamp(4rem, 9vw, 6rem);
+      font-size: clamp(3.6rem, 9vw, 5.2rem);
     }
   }
+}
 
-  @media (max-width: 480px) {
-    &__content {
-      padding: 2.4rem 2rem;
-    }
+// Logo bar shown only on small screens, above the picture.
+.signin__bar {
+  display: none;
 
-    &__brand {
-      font-size: 1.8rem;
-    }
+  @media (max-width: 900px) {
+    display: flex;
+    align-items: center;
+    padding: 1.6rem 2rem;
+    background: #2e0219;
 
-    &__body {
-      margin: 5rem auto;
-    }
+    a {
+      color: #fff;
+      font-size: 1.9rem;
+      font-weight: 700;
+      letter-spacing: -0.05em;
+      text-decoration: none;
 
-    &__eyebrow {
-      font-size: 1rem;
-    }
-
-    h1 {
-      font-size: 4rem;
-    }
-
-    &__description {
-      font-size: 1.5rem;
-    }
-
-    &__button {
-      min-height: 5.2rem;
-      font-size: 1.4rem;
+      span {
+        color: var(--color-home-fg);
+      }
     }
   }
 }

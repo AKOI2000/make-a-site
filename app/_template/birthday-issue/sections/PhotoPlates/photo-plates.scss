@@ -1,0 +1,225 @@
+@use "../../../../../styles/mixin" as *;
+
+.bi-tracks {
+  position: relative;
+  width: 100%;
+  background-color: var(--bi-ink);
+  border-top: 1px solid var(--bi-line);
+
+  @media (prefers-reduced-motion: reduce) {
+    height: auto;
+    padding-block: 6.4rem;
+  }
+
+  &__sticky {
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+    width: 100%;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: clamp(2rem, 3dvh, 3.2rem);
+    padding-block: clamp(2.4rem, 3.5dvh, 4rem);
+
+    @media (prefers-reduced-motion: reduce) {
+      position: static;
+      height: auto;
+    }
+  }
+
+  &__head {
+    width: 100%;
+    max-width: 144rem;
+    margin-inline: auto;
+    padding-inline: clamp(2.4rem, 4.5vw, 5.6rem);
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 2rem;
+    flex-wrap: wrap;
+  }
+
+  &__title {
+    font-family: var(--bi-display);
+    font-weight: 400;
+    font-size: clamp(3.6rem, 5.4vw, 7.2rem);
+    line-height: 0.92;
+    text-transform: uppercase;
+    color: var(--bi-chalk);
+
+    span {
+      color: var(--bi-volt);
+    }
+  }
+
+  &__count {
+    font-family: var(--bi-mono);
+    font-size: 1.25rem;
+    color: var(--bi-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__viewport {
+    position: relative;
+    width: 100%;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: clamp(2rem, 2.8dvh, 3rem);
+
+    @media (prefers-reduced-motion: reduce) {
+      overflow-x: auto;
+    }
+  }
+
+  &__row {
+    display: flex;
+    align-items: flex-start;
+    gap: clamp(1.8rem, 2.2vw, 2.8rem);
+    padding-inline: clamp(2.4rem, 4.5vw, 5.6rem);
+    width: max-content;
+    will-change: transform;
+
+    &--bottom {
+      padding-left: clamp(4.8rem, 8vw, 11rem);
+    }
+  }
+}
+
+.bi-shot {
+  flex-shrink: 0;
+  width: fit-content;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+
+  &__trigger {
+    display: block;
+    width: fit-content;
+    padding: 0;
+    border: 1px solid var(--bi-line);
+    overflow: hidden;
+    background-color: var(--bi-surface);
+    cursor: pointer;
+    transition:
+      border-color 180ms var(--bi-ease-out),
+      transform 160ms var(--bi-ease-out);
+
+    &:active {
+      transform: scale(0.98);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      &:hover {
+        border-color: var(--bi-volt);
+      }
+    }
+  }
+
+  // Natural aspect ratio bounded smoothly so 2 opposing tracks fit cleanly inside 100dvh.
+  &__img {
+    display: block;
+    width: auto;
+    height: auto;
+    min-width: clamp(15rem, 25vw, 20rem);
+    max-width: min(44rem, 72vw);
+    min-height: clamp(15rem, 22dvh, 19rem);
+    max-height: clamp(20rem, 31dvh, 31rem);
+    object-fit: cover;
+    transition: transform 360ms var(--bi-ease-out);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    &__trigger:hover &__img {
+      transform: scale(1.035);
+    }
+  }
+
+  &__meta {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1.4rem;
+    padding-top: 0.7rem;
+    border-top: 1px solid var(--bi-line);
+    max-width: 100%;
+  }
+
+  &__num {
+    font-family: var(--bi-display);
+    font-size: clamp(2.1rem, 2.4vw, 2.6rem);
+    line-height: 1;
+    color: var(--bi-volt);
+    flex-shrink: 0;
+  }
+
+  &__caption {
+    font-family: var(--bi-sans);
+    font-size: 1.3rem;
+    font-weight: 500;
+    line-height: 1.3;
+    color: var(--bi-chalk);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 22ch;
+  }
+}
+
+.bi-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 400;
+  padding: clamp(2rem, 4vw, 4.8rem);
+  background-color: var(--bi-lightbox-bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  &__close {
+    position: fixed;
+    top: 2.2rem;
+    right: 2.4rem;
+    min-height: 4rem;
+    padding: 0 1.8rem;
+    background-color: var(--bi-volt);
+    color: var(--bi-ink);
+    font-family: var(--bi-mono);
+    font-size: 1.2rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    transition: transform 140ms var(--bi-ease-out);
+
+    &:active {
+      transform: scale(0.96);
+    }
+  }
+
+  &__frame {
+    max-width: min(92rem, 92vw);
+    max-height: 86dvh;
+    display: flex;
+    flex-direction: column;
+    gap: 1.4rem;
+  }
+
+  &__img {
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 74dvh;
+    border: 1px solid var(--bi-line-strong);
+    object-fit: contain;
+    background-color: var(--bi-surface);
+  }
+
+  &__caption {
+    font-family: var(--bi-sans);
+    font-size: 1.5rem;
+    font-weight: 500;
+    color: var(--bi-chalk);
+  }
+}

@@ -4,7 +4,13 @@
 .section-editor {
   display: flex;
   flex-direction: column;
-  gap: 1.6rem;
+  gap: 2.8rem;
+
+  &__group {
+    display: flex;
+    flex-direction: column;
+    gap: 1.2rem;
+  }
 
   &__intro {
     display: flex;
@@ -54,6 +60,85 @@
     color: var(--dash-muted);
     font-size: 1.3rem;
     line-height: 1.5;
+
+    &--error {
+      color: var(--dash-danger);
+    }
+
+    &--success {
+      color: var(--dash-candle-ink);
+    }
+  }
+
+  &__url {
+    display: flex;
+    align-items: center;
+    min-height: 4.4rem;
+    padding-left: 1.2rem;
+
+    border: 0.1rem solid var(--dash-line-strong);
+    border-radius: var(--dash-radius-sm);
+    background: var(--dash-surface);
+
+    &:focus-within {
+      border-color: var(--dash-ink);
+      outline: 0.2rem solid var(--dash-candle);
+      outline-offset: 0.2rem;
+    }
+
+    &[data-invalid="true"] {
+      border-color: var(--dash-danger);
+    }
+  }
+
+  &__url-host {
+    flex-shrink: 1;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--dash-muted);
+    font-size: max(16px, 1.5rem);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__url-input {
+    flex: 1;
+    min-width: 8rem;
+    min-height: 4.2rem;
+    padding: 0 1.2rem 0 0.2rem;
+    border: 0;
+    background: transparent;
+    color: var(--dash-ink);
+    font-family: var(--dash-font);
+    font-size: max(16px, 1.5rem);
+
+    &::placeholder {
+      color: var(--dash-muted);
+      opacity: 0.75;
+    }
+
+    &:focus-visible {
+      outline: none;
+    }
+  }
+
+  &__suggestion {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--dash-ink);
+    font: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 0.3rem;
+    cursor: pointer;
+  }
+
+  &__actions {
+    display: flex;
+    align-items: center;
+    gap: 1.2rem;
+    padding-top: 0.4rem;
   }
 
   // Text inputs and textareas; 16px or more so phones don't zoom.
@@ -139,6 +224,21 @@
 
     &--danger {
       color: var(--dash-danger);
+    }
+
+    &--primary {
+      min-height: 4rem;
+      padding: 0 1.6rem;
+      border-color: var(--dash-ink);
+      background: var(--dash-ink);
+      color: var(--dash-surface);
+
+      @media (hover: hover) and (pointer: fine) {
+        &:hover:not(:disabled) {
+          border-color: var(--dash-ink);
+          opacity: 0.9;
+        }
+      }
     }
   }
 
@@ -347,6 +447,10 @@
     gap: 2rem;
     padding: 0.8rem 2rem 2.4rem 4.4rem;
 
+    &--template {
+      padding: 0.8rem 1.6rem 1.6rem;
+    }
+
     &[hidden] {
       display: none;
     }
@@ -364,6 +468,12 @@
       transition: none;
     }
   }
+}
+
+.site-details {
+  display: flex;
+  flex-direction: column;
+  gap: 1.8rem;
 }
 
 .guestbook-settings {

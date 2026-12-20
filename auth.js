@@ -16,4 +16,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   session: {
     strategy: "database",
   },
+
+  // Our own sign-in page, which also shows a short message when sign-in
+  // fails or is cancelled (Auth.js adds ?error=<code>).
+  pages: {
+    signIn: "/signin",
+    error: "/signin",
+  },
 });

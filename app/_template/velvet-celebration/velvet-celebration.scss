@@ -1,0 +1,44 @@
+/* hallmark v2.0.0 · theme: custom (cherry pop-editorial) · posture: committed · axes: light/syne-script-dm/cherry-magenta-plum */
+@use "../../../styles/mixin" as *;
+
+.vc-template {
+  --vc-cream: #fdf9f6;
+  --vc-pink: #eb0e78;
+  --vc-pink-ink: #c80b66;
+  --vc-blush: #ffe4f1;
+  --vc-disc: #fda6cf;
+  --vc-ink: #2a0818;
+  --vc-ink-soft: #4d2236;
+  --vc-muted: rgba(42, 8, 24, 0.56);
+  --vc-line: rgba(42, 8, 24, 0.15);
+  --vc-on-dark: #fdf9f6;
+  --vc-on-dark-muted: rgba(253, 249, 246, 0.58);
+  --vc-on-dark-line: rgba(253, 249, 246, 0.16);
+  --vc-lightbox-bg: rgba(42, 8, 24, 0.94);
+
+  --vc-display: var(--font-syne), system-ui, sans-serif;
+  --vc-poster: var(--font-anton), Impact, sans-serif;
+  --vc-script: var(--font-imperial-script), Georgia, cursive;
+  --vc-sans: var(--font-dm-sans), var(--font-jakarta), system-ui, sans-serif;
+
+  --vc-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+
+  position: relative;
+  min-height: 100dvh;
+  width: 100%;
+  overflow-x: clip;
+  background-color: var(--vc-cream);
+  color: var(--vc-ink);
+  font-family: var(--vc-sans);
+  font-synthesis: none;
+
+  ::selection {
+    background-color: var(--vc-pink);
+    color: var(--vc-cream);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--vc-pink);
+    outline-offset: 3px;
+  }
+}

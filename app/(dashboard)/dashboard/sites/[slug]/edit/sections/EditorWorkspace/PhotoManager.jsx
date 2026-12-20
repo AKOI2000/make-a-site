@@ -14,7 +14,7 @@ import PhotoUpload from "./components/PhotoUpload";
 import PhotoCard from "./components/PhotoCard";
 import PhotoStatus from "./components/PhotoStatus";
 import PendingPhoto from "./components/PendingPhoto";
-import { uploadWithProgress } from "./components/upload-with-progress";
+import { uploadWithProgress } from "@/app/lib/upload-with-progress";
 
 const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -101,14 +101,6 @@ export default function PhotoManager({
     return (
       `/api/websites/${encodedWebsiteId}/assets/${encodeURIComponent(assetId)}` +
       `?sectionId=${encodedSectionId}`
-    );
-  }
-
-  function handleFieldChange(assetId, field, value) {
-    queryClient.setQueryData(queryKey, (current = []) =>
-      current.map((asset) =>
-        asset.id === assetId ? { ...asset, [field]: value } : asset,
-      ),
     );
   }
 
@@ -515,7 +507,6 @@ export default function PhotoManager({
                   isReplacing={replacingAssetId === asset.id}
                   isDeleting={deletingAssetId === asset.id}
                   isBusy={isBusy(asset.id)}
-                  onFieldChange={handleFieldChange}
                   onSave={handleSaveAsset}
                   onReplace={handleReplace}
                   onDelete={handleDelete}

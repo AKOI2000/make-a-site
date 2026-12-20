@@ -1,0 +1,138 @@
+@use "../../../../../styles/mixin" as *;
+
+.vc-finale {
+  position: relative;
+  height: 210dvh;
+  background-color: var(--vc-cream);
+
+  @media (prefers-reduced-motion: reduce) {
+    height: auto;
+  }
+
+  &__sticky {
+    position: sticky;
+    top: 0;
+    min-height: 100dvh;
+    width: 100%;
+    padding: clamp(4.8rem, 6vw, 8rem) clamp(2.4rem, 4.5vw, 5.6rem);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+
+    @media (prefers-reduced-motion: reduce) {
+      position: static;
+    }
+  }
+
+  &__inner {
+    width: 100%;
+    max-width: 126rem;
+    margin-inline: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: clamp(2rem, 3vw, 3.2rem);
+  }
+
+  &__headline {
+    font-family: var(--vc-poster);
+    font-weight: 400;
+    font-size: clamp(5.2rem, 11vw, 15.6rem);
+    line-height: 0.84;
+    text-transform: uppercase;
+    color: var(--vc-pink);
+    text-align: center;
+    max-width: 100%;
+  }
+
+  &__split {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border: 2px solid var(--vc-ink);
+    overflow: hidden;
+    min-height: clamp(36rem, 52dvh, 52rem);
+
+    @include respond(mdl) {
+      grid-template-columns: 1fr;
+      min-height: auto;
+    }
+  }
+
+  &__photo {
+    position: relative;
+    background-color: var(--vc-ink);
+    overflow: hidden;
+
+    @include respond(mdl) {
+      aspect-ratio: 4 / 3.6;
+    }
+  }
+
+  &__photo-inner {
+    position: relative;
+    width: 100%;
+    height: 100%;
+  }
+
+  &__img {
+    object-fit: cover;
+    object-position: center;
+  }
+
+  &__panel {
+    background-color: var(--vc-pink);
+    color: var(--vc-cream);
+    padding: clamp(3rem, 4.8vw, 5.6rem);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 2.8rem;
+  }
+
+  &__badge {
+    padding: 0.65rem 1.5rem;
+    border-radius: 999px;
+    background-color: var(--vc-ink);
+    color: var(--vc-cream);
+    font-family: var(--vc-sans);
+    font-size: 1.2rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  &__line2 {
+    font-family: var(--vc-display);
+    font-weight: 800;
+    font-size: clamp(2.8rem, 3.6vw, 4.8rem);
+    line-height: 1.08;
+    letter-spacing: -0.03em;
+    color: var(--vc-cream);
+    max-width: 14ch;
+  }
+
+  &__drop {
+    font-family: var(--vc-script);
+    font-weight: 400;
+    font-size: 1.85em;
+    line-height: 0.62;
+    color: var(--vc-ink);
+    margin-right: 0.08em;
+    vertical-align: -0.06em;
+  }
+
+  &__stamp {
+    padding: 1rem 2.4rem;
+    border-radius: 999px;
+    border: 2px solid var(--vc-ink);
+    color: var(--vc-ink);
+    font-family: var(--vc-sans);
+    font-size: 1.3rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+}

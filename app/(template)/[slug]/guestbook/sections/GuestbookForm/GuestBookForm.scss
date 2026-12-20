@@ -1,90 +1,626 @@
-@use "../../../../../../styles/variables.scss" as *;
 @use "../../../../../../styles/mixin" as *;
-.public-guestbook {
-  &__progress {
-    margin-bottom: 2.4rem;
-    text-align: center;
+
+// Writing on the left, the live card on the right. Phones get the form only;
+// the card is the confirmation after sending.
+.guestbook {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 52rem;
+  margin: 0 auto;
+
+  @media (min-width: 900px) {
+    grid-template-columns: minmax(0, 52rem) minmax(0, 36rem);
+    justify-content: center;
+    align-items: start;
+    gap: 8rem;
+    max-width: 104rem;
+  }
+
+  &__header {
+    display: flex;
+    flex-direction: column;
+    gap: 1.4rem;
+    margin-bottom: 4rem;
+
+    p {
+      margin: 0;
+      max-width: 44rem;
+      color: var(--gb-muted);
+      font-size: 1.7rem;
+      line-height: 1.6;
+    }
+  }
+
+  .guestbook__spaces {
+    color: var(--gb-text);
+    font-weight: 600;
+  }
+
+  &__form {
+    display: flex;
+    flex-direction: column;
+    gap: 2.4rem;
   }
 
   &__field {
     display: flex;
     flex-direction: column;
-    gap: 0.8rem;
-    margin-bottom: 2rem;
-    text-align: left;
+    gap: 0.6rem;
 
-    label {
-      font-size: 1.4rem;
+    > label,
+    .guestbook__label {
+      color: var(--gb-text);
+      font-size: 1.5rem;
       font-weight: 600;
-      color: #494037;
+
+      span {
+        color: var(--gb-muted);
+        font-weight: 400;
+      }
     }
 
-    input,
+    input[type="text"],
     textarea {
       width: 100%;
-      padding: 1.2rem 1.4rem;
-      border: 1px solid #ded4c8;
-      border-radius: 0.8rem;
-      background: #fff;
-      color: #302923;
+      margin-top: 0.4rem;
+      padding: 1.4rem 1.6rem;
+
+      border: 0.1rem solid var(--gb-line);
+      border-radius: 1rem;
+      background: var(--gb-field);
+      color: var(--gb-text);
       font: inherit;
-      font-size: 1.5rem;
+      // 16px or more, so phones do not zoom in on focus.
+      font-size: max(16px, 1.6rem);
+      line-height: 1.5;
+      transition: border-color 150ms ease;
 
       &:focus {
-        outline: 2px solid #9b7653;
-        outline-offset: 2px;
+        border-color: var(--gb-line-strong);
       }
 
-      &:disabled {
-        opacity: 0.65;
-        cursor: not-allowed;
+      &:read-only {
+        color: var(--gb-muted);
       }
     }
 
     textarea {
+      min-height: 16rem;
       resize: vertical;
-      min-height: 14rem;
-    }
-
-    input[type="file"] {
-      font-size: 1.3rem;
     }
   }
 
   &__hint {
-    font-size: 1.2rem !important;
+    color: var(--gb-muted);
+    font-size: 1.3rem;
+    line-height: 1.5;
+
+    &[data-error="true"] {
+      color: var(--gb-danger);
+    }
   }
 
-  &__error {
-    margin-bottom: 1.6rem !important;
-    color: #b42318 !important;
+  &__count {
+    align-self: flex-end;
+    color: var(--gb-muted);
+    font-size: 1.3rem;
+    font-variant-numeric: tabular-nums;
   }
 
-  &__success {
-    margin-bottom: 1.6rem !important;
-    color: #267044 !important;
+  // The real file input is hidden; the visible labels open it.
+  &__file {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
   }
 
-  &__submit {
-    width: 100%;
-    padding: 1.4rem 2rem;
-    border: none;
-    border-radius: 0.8rem;
-    background: #8b6848;
-    color: #fff;
-    font: inherit;
+  &__pick {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.8rem;
+    min-height: 6.4rem;
+    margin-top: 0.4rem;
+
+    border: 0.15rem dashed var(--gb-line-strong);
+    border-radius: 1rem;
+    color: var(--gb-text);
     font-size: 1.5rem;
     font-weight: 600;
     cursor: pointer;
-    transition: background 0.2s ease;
+    transition:
+      border-color 150ms ease,
+      background-color 150ms ease;
 
-    &:hover:not(:disabled) {
-      background: #60452e;
+    @media (hover: hover) and (pointer: fine) {
+      &:hover {
+        border-color: var(--gb-text);
+        background: var(--gb-field);
+      }
+    }
+  }
+
+  &__file:focus-visible + &__pick,
+  &__field:has(.guestbook__file:focus-visible) .guestbook__photo label {
+    outline: 0.2rem solid var(--gb-text);
+    outline-offset: 0.3rem;
+  }
+
+  &__photo {
+    display: grid;
+    grid-template-columns: 5.6rem minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 1.4rem;
+    margin-top: 0.4rem;
+    padding: 0.8rem 1.4rem 0.8rem 0.8rem;
+
+    border: 0.1rem solid var(--gb-line);
+    border-radius: 1rem;
+    background: var(--gb-field);
+
+    img {
+      width: 5.6rem;
+      height: 5.6rem;
+      border-radius: 0.6rem;
+      object-fit: cover;
+    }
+  }
+
+  &__photo-name {
+    overflow: hidden;
+    color: var(--gb-ink);
+    font-size: 1.4rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__text-button {
+    padding: 0.6rem 0.2rem;
+    border: 0;
+    background: none;
+    color: var(--gb-text);
+    font: inherit;
+    font-size: 1.4rem;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 0.3rem;
+    cursor: pointer;
+
+    &:disabled,
+    &[aria-disabled="true"] {
+      opacity: 0.5;
+      pointer-events: none;
+    }
+  }
+
+  &__error {
+    margin: 0;
+    color: var(--gb-danger);
+    font-size: 1.4rem;
+    line-height: 1.5;
+  }
+
+  // Both labels share one grid cell, so the button keeps its size while
+  // they crossfade.
+  &__submit {
+    display: inline-grid;
+    width: 100%;
+    margin-top: 0.8rem;
+
+    &[data-pending="true"] {
+      cursor: progress;
+    }
+  }
+
+  &__submit-label {
+    grid-area: 1 / 1;
+    font-variant-numeric: tabular-nums;
+    transition:
+      opacity 150ms ease,
+      filter 150ms ease;
+
+    &:last-child {
+      opacity: 0;
+      filter: blur(2px);
+    }
+  }
+
+  &__submit[data-pending="true"] &__submit-label {
+    &:first-child {
+      opacity: 0;
+      filter: blur(2px);
     }
 
-    &:disabled {
-      opacity: 0.65;
-      cursor: not-allowed;
+    &:last-child {
+      opacity: 1;
+      filter: none;
+    }
+  }
+
+  &__preview {
+    display: none;
+
+    @media (min-width: 900px) {
+      position: sticky;
+      top: 6rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.2rem;
+    }
+  }
+
+  &__preview-note {
+    margin: 0;
+    color: var(--gb-muted);
+    font-size: 1.3rem;
+    text-align: center;
+  }
+}
+
+// The site's wish card, stacked as it shows on phones.
+.wish-preview {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  margin: 0;
+  overflow: hidden;
+
+  border: 0.1rem solid var(--gb-text);
+  border-radius: 2rem;
+  background: var(--gb-surface);
+
+  &__photo {
+    position: relative;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: 2rem;
+  }
+
+  &__img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top center;
+    animation: wish-preview-in 150ms ease-out;
+  }
+
+  &__avatar {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(145deg, var(--gb-surface), var(--gb-avatar-tone));
+    color: var(--gb-text);
+  }
+
+  &__overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      to top,
+      rgb(0 0 0 / 97%) 0%,
+      rgb(0 0 0 / 40%) 40%,
+      rgb(0 0 0 / 20%) 50%,
+      rgb(0 0 0 / 0%) 100%
+    );
+  }
+
+  &__name {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    margin: 0;
+    padding: 2.4rem 2rem 1.8rem;
+    overflow: hidden;
+    color: var(--gb-on-photo);
+    font-family: var(--gb-display), var(--gb-font), serif;
+    font-size: 2.4rem;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    &[data-empty="true"] {
+      opacity: 0.5;
+    }
+  }
+
+  &__message {
+    display: -webkit-box;
+    min-height: 12rem;
+    padding: 1.8rem 2rem 2.2rem;
+    overflow: hidden;
+    color: var(--gb-ink);
+    font-size: 1.6rem;
+    font-weight: 500;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    line-clamp: 6;
+    -webkit-line-clamp: 6;
+    -webkit-box-orient: vertical;
+
+    &[data-empty="true"] {
+      color: var(--gb-muted);
+      font-weight: 400;
+    }
+  }
+}
+
+@keyframes wish-preview-in {
+  from {
+    opacity: 0;
+  }
+}
+
+// After sending: their card, and where to go next.
+.guestbook-sent {
+  display: flex;
+  flex-direction: column;
+  gap: 3.2rem;
+  max-width: 40rem;
+  margin: 0 auto;
+  transition:
+    opacity 250ms var(--gb-ease-out),
+    transform 250ms var(--gb-ease-out);
+
+  @starting-style {
+    opacity: 0;
+    transform: translateY(0.8rem);
+  }
+
+  &__text {
+    display: flex;
+    flex-direction: column;
+    gap: 1.2rem;
+
+    h1:focus {
+      outline: none;
+    }
+
+    p {
+      margin: 0;
+      color: var(--gb-muted);
+      font-size: 1.7rem;
+      line-height: 1.6;
+    }
+  }
+
+  &__actions {
+    display: flex;
+    flex-direction: column;
+    gap: 1.2rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guestbook-sent {
+    @starting-style {
+      transform: none;
+    }
+  }
+
+  .guestbook__submit-label {
+    filter: none !important;
+  }
+}
+
+// Who has written, prompts, and the phone preview.
+.guestbook {
+  .guestbook__writers {
+    color: var(--gb-ink);
+  }
+
+  &__prompts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.8rem;
+    margin-top: 0.4rem;
+  }
+
+  &__prompt {
+    @include pressable;
+
+    min-height: 3.6rem;
+    padding: 0 1.4rem;
+    border: 0.1rem solid var(--gb-line-strong);
+    border-radius: 99rem;
+    background: transparent;
+    color: var(--gb-text);
+    font: inherit;
+    font-size: 1.4rem;
+    cursor: pointer;
+    transition:
+      transform 160ms var(--gb-ease-out),
+      border-color 150ms ease,
+      background-color 150ms ease;
+
+    @media (hover: hover) and (pointer: fine) {
+      &:hover {
+        border-color: var(--gb-text);
+        background: var(--gb-field);
+      }
+    }
+  }
+
+  &__preview-button {
+    @include pressable;
+
+    align-self: flex-start;
+    padding: 0.6rem 0;
+    border: 0;
+    background: none;
+    color: var(--gb-text);
+    font: inherit;
+    font-size: 1.5rem;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 0.3rem;
+    cursor: pointer;
+
+    @media (min-width: 900px) {
+      display: none;
+    }
+  }
+
+  &__text-button--danger {
+    color: var(--gb-danger);
+  }
+
+  // One clear ring on fields instead of a border plus an offset outline.
+  &__field input[type="text"]:focus-visible,
+  &__field textarea:focus-visible {
+    outline: none;
+    border-color: var(--gb-text);
+    box-shadow: 0 0 0 0.1rem var(--gb-text);
+  }
+}
+
+.guestbook__text-button--danger {
+  color: var(--gb-danger);
+}
+
+.guestbook-button--danger {
+  border-color: var(--gb-danger);
+  background: var(--gb-danger);
+  color: var(--gb-bg);
+}
+
+// Edit and delete on a sent wish.
+.guestbook-sent {
+  &__edit {
+    gap: 2rem;
+  }
+
+  &__manage {
+    display: flex;
+    justify-content: center;
+    gap: 2.4rem;
+    margin-top: 0.4rem;
+  }
+
+  &__confirm {
+    display: flex;
+    flex-direction: column;
+    gap: 1.2rem;
+    padding: 1.6rem;
+    border: 0.1rem solid var(--gb-line);
+    border-radius: 1rem;
+
+    p {
+      margin: 0;
+      color: var(--gb-text);
+      font-size: 1.5rem;
+      line-height: 1.5;
+
+      &:focus {
+        outline: none;
+      }
+    }
+  }
+
+  &__confirm-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 1rem;
+  }
+
+  &__notice {
+    margin: 0;
+    color: var(--gb-muted);
+    font-size: 1.4rem;
+    text-align: center;
+
+    &:empty {
+      display: none;
+    }
+  }
+}
+
+// Bottom sheet (phones). Native <dialog>: focus is trapped, Esc closes.
+.guestbook-sheet {
+  --gb-ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+  position: fixed;
+  inset: auto 0 0;
+  width: 100%;
+  max-width: 48rem;
+  max-height: 90dvh;
+  margin: 0 auto;
+  padding: 2rem 2rem calc(2.4rem + env(safe-area-inset-bottom));
+  overflow-y: auto;
+
+  border: 0;
+  border-radius: 2rem 2rem 0 0;
+  background: var(--gb-bg);
+  color: var(--gb-text);
+  font-family: var(--gb-font), system-ui, sans-serif;
+
+  transform: translateY(100%);
+  transition:
+    transform 300ms var(--gb-ease-drawer),
+    overlay 300ms allow-discrete,
+    display 300ms allow-discrete;
+
+  &[open] {
+    transform: translateY(0);
+
+    @starting-style {
+      transform: translateY(100%);
+    }
+  }
+
+  &::backdrop {
+    background: rgb(0 0 0 / 0%);
+    transition:
+      background-color 300ms ease,
+      overlay 300ms allow-discrete,
+      display 300ms allow-discrete;
+  }
+
+  &[open]::backdrop {
+    background: rgb(0 0 0 / 55%);
+
+    @starting-style {
+      background: rgb(0 0 0 / 0%);
+    }
+  }
+
+  &__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.6rem;
+    margin-bottom: 1.6rem;
+
+    h2 {
+      margin: 0;
+      font-size: 1.6rem;
+      font-weight: 600;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transform: none;
+    opacity: 0;
+    transition:
+      opacity 200ms ease,
+      overlay 200ms allow-discrete,
+      display 200ms allow-discrete;
+
+    &[open] {
+      transform: none;
+      opacity: 1;
+
+      @starting-style {
+        transform: none;
+        opacity: 0;
+      }
     }
   }
 }

@@ -1,0 +1,85 @@
+@use "../../../../../styles/mixin" as *;
+
+.vc-intro {
+  width: 100%;
+  background-color: var(--vc-cream);
+  padding: clamp(8.4rem, 11vw, 13.6rem) clamp(2.4rem, 4.5vw, 5.6rem);
+
+  &__inner {
+    max-width: 136rem;
+    margin-inline: auto;
+    display: grid;
+    grid-template-columns: clamp(16rem, 19vw, 24rem) minmax(0, 1fr);
+    gap: clamp(2.8rem, 4.5vw, 5.2rem);
+    align-items: start;
+
+    @include respond(md) {
+      grid-template-columns: 1fr;
+      gap: 2.4rem;
+    }
+  }
+
+  &__rail {
+    padding-top: 1.2rem;
+
+    @include respond(md) {
+      padding-top: 0;
+    }
+  }
+
+  &__pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.7rem 1.6rem;
+    border-radius: 999px;
+    background-color: var(--vc-blush);
+    border: 1.5px solid var(--vc-ink);
+    color: var(--vc-ink);
+    font-family: var(--vc-sans);
+    font-size: 1.2rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    line-height: 1;
+  }
+
+  &__text {
+    min-width: 0;
+    font-family: var(--vc-sans);
+    font-size: clamp(2.8rem, 3.6vw, 4.6rem);
+    font-weight: 700;
+    line-height: 1.18;
+    color: var(--vc-pink-ink);
+
+    .word-animation {
+      line-height: 1.18;
+      row-gap: 0.5rem;
+      column-gap: 1.05rem;
+      align-items: baseline;
+
+      .word.small {
+        letter-spacing: -0.03em;
+      }
+
+      .shadow {
+        opacity: 0.2;
+        color: var(--vc-ink);
+      }
+
+      // Signature Cherry calligraphic drop-cap on the very first letter.
+      .word:first-of-type > span {
+        display: inline-block;
+
+        &::first-letter {
+          font-family: var(--vc-script);
+          font-weight: 400;
+          font-size: 1.85em;
+          line-height: 0.72;
+          letter-spacing: 0;
+          color: var(--vc-ink);
+          padding-right: 0.12em;
+        }
+      }
+    }
+  }
+}

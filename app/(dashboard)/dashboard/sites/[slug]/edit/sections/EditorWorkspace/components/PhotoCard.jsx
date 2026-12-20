@@ -9,7 +9,6 @@ export default function PhotoCard({
   isSaving,
   isReplacing,
   isDeleting,
-  onFieldChange,
   onSave,
   onReplace,
   onDelete,
@@ -19,6 +18,11 @@ export default function PhotoCard({
 }) {
   // Which URL has finished loading; a new URL (after a replace) starts over.
   const [loadedUrl, setLoadedUrl] = useState(null);
+  // The card keeps its own draft of the text. Binding the inputs straight to
+  // the shared photo cache dropped letters when typing fast, because cache
+  // updates arrive a moment later than key presses.
+  const [caption, setCaption] = useState(asset.caption ?? "");
+  const [altText, setAltText] = useState(asset.altText ?? "");
   const isLoaded = loadedUrl === imageUrl;
 
   return (
@@ -52,10 +56,10 @@ export default function PhotoCard({
           id={`caption-${asset.id}`}
           className="section-editor__control"
           type="text"
-          value={asset.caption}
+          value={caption}
           placeholder="Our favourite memory"
           maxLength={300}
-          onChange={(event) => onFieldChange(asset.id, "caption", event.target.value)}
+          onChange={(event) => setCaption(event.target.value)}
         />
 
         <label className="section-editor__label" htmlFor={`alt-${asset.id}`}>
@@ -65,10 +69,10 @@ export default function PhotoCard({
           id={`alt-${asset.id}`}
           className="section-editor__control"
           type="text"
-          value={asset.altText}
+          value={altText}
           placeholder="What's in the photo"
           maxLength={300}
-          onChange={(event) => onFieldChange(asset.id, "altText", event.target.value)}
+          onChange={(event) => setAltText(event.target.value)}
         />
 
         <div className="photo-card__actions">
@@ -76,7 +80,7 @@ export default function PhotoCard({
             type="button"
             className="section-editor__button"
             disabled={isBusy}
-            onClick={() => onSave(asset)}
+            onClick={() => onSave({ ...asset, caption, altText })}
           >
             {isSaving ? "Saving…" : "Save details"}
           </button>

@@ -9,10 +9,13 @@ import {
   finalPhotograph as defaultFinalPhotograph,
 } from "@/app/lib/content";
 import { SITE_URL } from "@/lib/site";
+import { getTemplateById } from "@/lib/templates/registry";
 import CopyLinkButton from "@/app/(dashboard)/dashboard/components/CopyLinkButton/CopyLinkButton";
+import TemplateSelection from "@/app/(dashboard)/dashboard/create/sections/TemplateSelection/TemplateSelection";
 
 import { useEditor } from "../../editor-context";
 import { saveWebsiteSections } from "./section-actions";
+import { saveWebsiteTemplate } from "./template-actions";
 import {
   saveIntroduction,
   saveEnvelope,
@@ -22,6 +25,7 @@ import {
 
 import PhotoManager from "./PhotoManager";
 import GuestbookSettings from "./components/GuestbookSettings";
+import SiteDetailsForm from "./components/SiteDetailsForm";
 
 import "./SectionControls.scss";
 
@@ -35,15 +39,21 @@ function getObject(value) {
 
 export default function SectionControls({
   websiteId,
+  title,
   slug,
+  initialTemplateId,
   initialSections,
   initialContent,
   initialGuestbookEmail = "",
   initialGuestbook = null,
   isPublished = false,
+  onDetailsSaved,
 }) {
   const { save, savingKeys } = useEditor();
 
+  const [templateId, setTemplateId] = useState(initialTemplateId);
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [templateOpen, setTemplateOpen] = useState(false);
   const [sections, setSections] = useState(() =>
     [...initialSections].sort((a, b) => a.order - b.order),
   );
@@ -111,6 +121,40 @@ export default function SectionControls({
       else next.add(sectionId);
       return next;
     });
+  }
+
+  // ----- Template switching -----
+
+  function handleTemplateChange(nextTemplateId) {
+    if (nextTemplateId === templateId) return;
+
+    const nextTemplate = getTemplateById(nextTemplateId);
+    if (!nextTemplate) return;
+
+    const previousTemplateId = templateId;
+    const previousSections = sections;
+    const labelById = new Map(
+      (nextTemplate.defaultSections ?? []).map((section) => [section.id, section.label]),
+    );
+
+    setTemplateId(nextTemplateId);
+    setSections((current) =>
+      current.map((section) => ({
+        ...section,
+        label: labelById.get(section.id) ?? section.label,
+      })),
+    );
+
+    save("template", () => saveWebsiteTemplate(websiteId, nextTemplateId)).then(
+      (result) => {
+        if (result?.error) {
+          setTemplateId(previousTemplateId);
+          setSections(previousSections);
+        } else if (Array.isArray(result?.sections)) {
+          setSections(result.sections);
+        }
+      },
+    );
   }
 
   // ----- Sections: visibility and order -----
@@ -413,16 +457,99 @@ export default function SectionControls({
     return "";
   }
 
+  const currentTemplate = getTemplateById(templateId);
+  const detailsSummary = savingKeys.has("details") ? "Saving…" : `/${slug}`;
+  const templateSummary = savingKeys.has("template")
+    ? "Saving…"
+    : currentTemplate?.name ?? "";
+
   return (
     <div className="section-editor">
-      <div className="section-editor__intro">
-        <h2 className="section-editor__heading">Sections</h2>
-        <p className="section-editor__hint">
-          In the order they appear. Changes save when you leave a field.
-        </p>
+      <div className="section-editor__group">
+        <div className="section-editor__intro">
+          <h2 className="section-editor__heading">Website</h2>
+          <p className="section-editor__hint">
+            Change your details or template at any time. Your photos, letter and guestbook stay as they are.
+          </p>
+        </div>
+
+        <div className="section-editor__list">
+          <div className="section-block" data-open={detailsOpen}>
+            <div className="section-block__header">
+              <button
+                type="button"
+                className="section-block__toggle"
+                aria-expanded={detailsOpen}
+                aria-controls="section-panel-details"
+                onClick={() => setDetailsOpen((open) => !open)}
+              >
+                <svg className="section-block__chevron" viewBox="0 0 16 16" aria-hidden="true">
+                  <path d="M6 3.5L10.5 8 6 12.5" />
+                </svg>
+                <span className="section-block__label">Details</span>
+                <span className="section-block__summary">{detailsSummary}</span>
+              </button>
+            </div>
+
+            <div
+              id="section-panel-details"
+              className="section-block__body"
+              hidden={!detailsOpen}
+            >
+              <SiteDetailsForm
+                websiteId={websiteId}
+                initialRecipientName={initialContent?.recipientName ?? ""}
+                initialTitle={title ?? ""}
+                initialSlug={slug}
+                isPublished={isPublished}
+                onSaved={onDetailsSaved}
+              />
+            </div>
+          </div>
+
+          <div className="section-block" data-open={templateOpen}>
+            <div className="section-block__header">
+              <button
+                type="button"
+                className="section-block__toggle"
+                aria-expanded={templateOpen}
+                aria-controls="section-panel-template"
+                onClick={() => setTemplateOpen((open) => !open)}
+              >
+                <svg className="section-block__chevron" viewBox="0 0 16 16" aria-hidden="true">
+                  <path d="M6 3.5L10.5 8 6 12.5" />
+                </svg>
+                <span className="section-block__label">Template</span>
+                {templateSummary && (
+                  <span className="section-block__summary">{templateSummary}</span>
+                )}
+              </button>
+            </div>
+
+            <div
+              id="section-panel-template"
+              className="section-block__body section-block__body--template"
+              hidden={!templateOpen}
+            >
+              <TemplateSelection
+                selectedTemplate={templateId}
+                onSelect={handleTemplateChange}
+                hideLegend
+              />
+            </div>
+          </div>
+        </div>
       </div>
 
-      <ol className="section-editor__list">
+      <div className="section-editor__group">
+        <div className="section-editor__intro">
+          <h2 className="section-editor__heading">Sections</h2>
+          <p className="section-editor__hint">
+            In the order they appear. Changes save when you leave a field.
+          </p>
+        </div>
+
+        <ol className="section-editor__list">
         {sections.map((section, index) => {
           const isOpen = openIds.has(section.id);
           const panelId = `section-panel-${section.id}`;
@@ -496,7 +623,8 @@ export default function SectionControls({
             </li>
           );
         })}
-      </ol>
+        </ol>
+      </div>
     </div>
   );
 }

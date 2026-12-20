@@ -160,7 +160,7 @@ export default function LivePreview({ slug }) {
           >
             {versions.map((version) => (
               <iframe
-                key={version}
+                key={`${slug}-${version}`}
                 ref={(node) => {
                   if (node) frames.current.set(version, node);
                   else frames.current.delete(version);
