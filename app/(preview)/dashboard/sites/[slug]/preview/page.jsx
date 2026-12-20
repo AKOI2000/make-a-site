@@ -1,4 +1,3 @@
-
 import { notFound, redirect } from "next/navigation";
 import { getSession } from "@/app/lib/auth-sessions";
 import { prisma } from "@/lib/prisma";
@@ -33,29 +32,54 @@ export default async function PreviewWebsitePage({ params }) {
     notFound();
   }
 
-
   if (!hasTemplateComponent(website.templateId)) {
     notFound();
   }
 
-  const assets = await prisma.giftAsset.findMany({
-    where: {
-      websiteId: website.id,
-      ownerId: session.user.id,
-      status: "READY",
-    },
-    orderBy: {
-      sortOrder: "asc",
-    },
-    select: {
-      id: true,
-      sectionId: true,
-      altText: true,
-      caption: true,
-      sortOrder: true,
-      storageKey: true,
-    },
-  });
+  const [assets, guestbookRecord] = await Promise.all([
+    prisma.giftAsset.findMany({
+      where: {
+        websiteId: website.id,
+        ownerId: session.user.id,
+        status: "READY",
+      },
+      orderBy: {
+        sortOrder: "asc",
+      },
+      select: {
+        id: true,
+        sectionId: true,
+        altText: true,
+        caption: true,
+        sortOrder: true,
+        storageKey: true,
+      },
+    }),
+    prisma.giftGuestbook.findUnique({
+      where: {
+        websiteId: website.id,
+      },
+      select: {
+        id: true,
+        status: true,
+        wishCount: true,
+        roundNumber: true,
+        wishes: {
+          orderBy: {
+            createdAt: "asc",
+          },
+          select: {
+            id: true,
+            roundNumber: true,
+            guestName: true,
+            message: true,
+            photoKey: true,
+            createdAt: true,
+          },
+        },
+      },
+    }),
+  ]);
 
   const memoryAssets = assets.filter(
     (asset) => asset.sectionId === "memories",
@@ -64,6 +88,27 @@ export default async function PreviewWebsitePage({ params }) {
   const finalPhotographAsset = assets.find(
     (asset) => asset.sectionId === "final-photograph",
   );
+
+  const guestbook = guestbookRecord
+    ? {
+        id: guestbookRecord.id,
+        slug: website.slug,
+        status: guestbookRecord.status,
+        wishCount: guestbookRecord.wishCount,
+        roundNumber: guestbookRecord.roundNumber,
+        wishes: guestbookRecord.wishes
+          .filter((wish) => wish.roundNumber === guestbookRecord.roundNumber)
+          .map((wish) => ({
+            id: wish.id,
+            guestName: wish.guestName,
+            message: wish.message,
+            createdAt: wish.createdAt.toISOString(),
+            photoUrl: wish.photoKey
+              ? `/api/websites/${encodeURIComponent(website.id)}/guestbook/photos/${encodeURIComponent(wish.id)}`
+              : null,
+          })),
+      }
+    : null;
 
   const content = {
     ...website.content,
@@ -80,6 +125,8 @@ export default async function PreviewWebsitePage({ params }) {
       imageAlt: asset.altText || asset.caption || "A birthday memory",
       caption: asset.caption || "",
     })),
+
+    guestbook,
 
     finalPhotograph: {
       ...website.content?.finalPhotograph,

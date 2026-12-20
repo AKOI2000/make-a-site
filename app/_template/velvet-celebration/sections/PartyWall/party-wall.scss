@@ -221,6 +221,33 @@
     line-height: 1;
     color: var(--vc-disc);
   }
+
+  &--empty {
+    align-items: center;
+    text-align: center;
+    gap: 2rem;
+  }
+
+  &__empty-text {
+    font-family: var(--vc-sans);
+    font-size: 1.8rem;
+    color: var(--vc-on-dark-muted);
+    max-width: 40ch;
+  }
+
+  &__empty-cta {
+    min-height: 4.6rem;
+    padding: 0 2.6rem;
+    border-radius: 999px;
+    background-color: var(--vc-pink);
+    color: var(--vc-cream);
+    font-family: var(--vc-sans);
+    font-size: 1.45rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
 }
 
 .vc-polaroid {

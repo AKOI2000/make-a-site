@@ -321,4 +321,45 @@
       color: var(--sl-on-dark-muted);
     }
   }
+
+  &__empty {
+    max-width: 60rem;
+    margin-inline: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 1.8rem;
+  }
+
+  &__empty-title {
+    font-family: var(--sl-display-serif);
+    font-weight: 400;
+    font-size: clamp(4.2rem, 5.6vw, 6.4rem);
+    line-height: 1;
+    color: var(--sl-beige);
+  }
+
+  &__empty-text {
+    font-family: var(--sl-sans);
+    font-size: 1.75rem;
+    line-height: 1.6;
+    color: var(--sl-on-dark-muted);
+    max-width: 40ch;
+  }
+
+  &__empty-cta {
+    margin-top: 0.6rem;
+    min-height: 4.4rem;
+    padding: 0 2.4rem;
+    border-radius: 999px;
+    background-color: var(--sl-beige);
+    color: var(--sl-dark);
+    font-family: var(--sl-sans);
+    font-size: 1.4rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
 }

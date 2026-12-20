@@ -7,9 +7,13 @@ import { memories as defaultMemories } from "@/app/lib/content";
 import "./memovies.scss";
 
 export default function MemoryWall({ content, isPreview = false }) {
-  const memories = Array.isArray(content?.memories)
-    ? content.memories
-    : defaultMemories;
+  const provided = Array.isArray(content?.memories) ? content.memories : [];
+  const memories =
+    provided.length > 0 ? provided : isPreview ? defaultMemories : [];
+
+  if (memories.length === 0) {
+    return null;
+  }
 
   return (
     <div className="memories-section">

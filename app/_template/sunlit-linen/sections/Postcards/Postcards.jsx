@@ -2,6 +2,7 @@
 
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import Image from "next/image";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { sunlitStarterWishes } from "../../config";
 import "./postcards.scss";
@@ -23,7 +24,7 @@ function normaliseWishes(content, isPreview) {
     }));
   }
 
-  if (isPreview) {
+  if (isPreview && content?.guestbook?.status !== "CLOSED") {
     const fallback = Array.isArray(content?.fallbackWishes)
       ? content.fallbackWishes
       : [];
@@ -85,7 +86,28 @@ export default function Postcards({ content, isPreview = false }) {
     }
   }, [safeIndex, shouldReduceMotion]);
 
-  if (wishes.length === 0 || !active) return null;
+  if (wishes.length === 0 || !active) {
+    const guestbook = content?.guestbook;
+    if (!isPreview && guestbook?.status === "OPEN" && guestbook?.slug) {
+      return (
+        <section className="sl-wishes sl-wishes--empty" aria-label="Birthday wishes">
+          <div className="sl-wishes__empty">
+            <h2 className="sl-wishes__empty-title">Leave the first note</h2>
+            <p className="sl-wishes__empty-text">
+              No wishes yet — add a birthday message and a favourite photo to the guestbook.
+            </p>
+            <Link
+              href={`/${guestbook.slug}/guestbook`}
+              className="sl-wishes__empty-cta"
+            >
+              Sign the guestbook
+            </Link>
+          </div>
+        </section>
+      );
+    }
+    return null;
+  }
 
   const isScrollableList = wishes.length > 6;
   const initial = active.name?.trim()?.charAt(0)?.toUpperCase() || "W";

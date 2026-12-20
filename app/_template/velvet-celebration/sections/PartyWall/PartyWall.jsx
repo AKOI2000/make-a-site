@@ -2,6 +2,7 @@
 
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import Image from "next/image";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { cherryStarterWishes } from "../../config";
 import "./party-wall.scss";
@@ -23,7 +24,7 @@ function normaliseWishes(content, isPreview) {
     }));
   }
 
-  if (isPreview) {
+  if (isPreview && content?.guestbook?.status !== "CLOSED") {
     const fallback = Array.isArray(content?.fallbackWishes)
       ? content.fallbackWishes
       : [];
@@ -73,7 +74,43 @@ export default function PartyWall({ content, isPreview = false }) {
     }
   }, [safeIndex, shouldReduceMotion]);
 
-  if (wishes.length === 0 || !active) return null;
+  if (wishes.length === 0 || !active) {
+    const guestbook = content?.guestbook;
+    if (!isPreview && guestbook?.status === "OPEN" && guestbook?.slug) {
+      return (
+        <div className="vc-wishes-wrap">
+          <svg
+            className="vc-torn-seam"
+            viewBox="0 0 1440 44"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            <path
+              d="M0 44 H1440 V16 L1360 26 L1280 12 L1190 24 L1110 8 L1020 22 L930 14 L840 28 L750 10 L660 24 L570 12 L480 26 L390 10 L300 24 L210 14 L120 26 L40 12 L0 22 Z"
+              fill="#EB0E78"
+            />
+          </svg>
+          <section className="vc-wishes" aria-label="Birthday wishes">
+            <div className="vc-wishes__wrap">
+              <div className="vc-stage vc-stage--empty">
+                <h2 className="vc-wishes__title">LOVE NOTES.</h2>
+                <p className="vc-stage__empty-text">
+                  No notes yet — be the first to leave a birthday wish.
+                </p>
+                <Link
+                  href={`/${guestbook.slug}/guestbook`}
+                  className="vc-stage__empty-cta"
+                >
+                  Sign the guestbook
+                </Link>
+              </div>
+            </div>
+          </section>
+        </div>
+      );
+    }
+    return null;
+  }
 
   const initial = active.name?.trim()?.charAt(0)?.toUpperCase() || "C";
 

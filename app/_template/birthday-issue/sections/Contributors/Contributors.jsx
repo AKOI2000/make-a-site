@@ -2,6 +2,7 @@
 
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import Image from "next/image";
+import Link from "next/link";
 import { useState } from "react";
 import { voltStarterWishes } from "../../config";
 import "./contributors.scss";
@@ -25,7 +26,7 @@ function normaliseWishes(content, isPreview) {
     }));
   }
 
-  if (isPreview) {
+  if (isPreview && content?.guestbook?.status !== "CLOSED") {
     const fallback = Array.isArray(content?.fallbackWishes)
       ? content.fallbackWishes
       : [];
@@ -91,7 +92,28 @@ export default function Contributors({ content, isPreview = false }) {
   const [activeId, setActiveId] = useState(wishes[0]?.id ?? null);
   const shouldReduceMotion = useReducedMotion();
 
-  if (wishes.length === 0) return null;
+  if (wishes.length === 0) {
+    const guestbook = content?.guestbook;
+    if (!isPreview && guestbook?.status === "OPEN" && guestbook?.slug) {
+      return (
+        <section className="bi-wishes" aria-label="Birthday wishes">
+          <div className="bi-wishes__empty">
+            <h2 className="bi-wishes__title">YOUR PEOPLE SPOKE</h2>
+            <p className="bi-wishes__empty-text">
+              No wishes yet — be the first to sign the guestbook.
+            </p>
+            <Link
+              href={`/${guestbook.slug}/guestbook`}
+              className="bi-wishes__empty-cta"
+            >
+              SIGN THE GUESTBOOK
+            </Link>
+          </div>
+        </section>
+      );
+    }
+    return null;
+  }
 
   const totalPages = Math.ceil(wishes.length / PAGE_SIZE);
   const safePage = Math.min(page, totalPages - 1);
