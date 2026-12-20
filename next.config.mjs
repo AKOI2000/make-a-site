@@ -6,6 +6,7 @@ initOpenNextCloudflareForDev();
 const nextConfig = {
   experimental: {
     agentFeedback: true,
+    agentUpgrade: false,
   },
   cacheComponents: false,
   partialPrefetching: false,
