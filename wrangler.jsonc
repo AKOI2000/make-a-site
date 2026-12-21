@@ -5,6 +5,8 @@
   "main": ".open-next/worker.js",
   "compatibility_date": "2026-10-21",
   "compatibility_flags": ["nodejs_compat"],
+  // Preserve Variables and Secrets configured in the Cloudflare Dashboard on deploy.
+  "keep_vars": true,
   "cache": {
     "enabled": true
   },
