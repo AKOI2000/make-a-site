@@ -7,6 +7,11 @@
   "compatibility_flags": ["nodejs_compat"],
   // Preserve Variables and Secrets configured in the Cloudflare Dashboard on deploy.
   "keep_vars": true,
+  // Non-secret runtime variables for Production (secrets go via `wrangler secret put`
+  // or Dashboard -> Settings -> Variables and Secrets -> Type: Secret).
+  "vars": {
+    "GOOGLE_CLIENT_ID": "93991398833-0u3svmnreqlpgvcnu2u66od1gcedgi7o.apps.googleusercontent.com"
+  },
   "cache": {
     "enabled": true
   },
