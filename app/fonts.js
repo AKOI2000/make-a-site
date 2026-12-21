@@ -83,15 +83,37 @@ export const bigShoulders = Big_Shoulders({
   variable: "--font-big-shoulders",
 });
 
-export const templateFontVariables = [
-  britney.variable,
-  author.variable,
-  kripa.variable,
+// Minimal fonts shared by template loading and 404 screens.
+export const templateChromeFontVariables = [
   anton.variable,
-  spaceGrotesk.variable,
   spaceMono.variable,
-  syne.variable,
-  dmSans.variable,
-  imperialScript.variable,
-  bigShoulders.variable,
 ].join(" ");
+
+// Per-template font variable bundles so each gift website downloads only
+// its own 2–4 font families instead of all 10.
+const TEMPLATE_FONT_VARIABLES = {
+  "birthday-classic": [britney.variable, author.variable].join(" "),
+  "sunlit-linen": [
+    kripa.variable,
+    imperialScript.variable,
+    bigShoulders.variable,
+  ].join(" "),
+  "birthday-issue": [
+    anton.variable,
+    spaceGrotesk.variable,
+    spaceMono.variable,
+  ].join(" "),
+  "velvet-celebration": [
+    syne.variable,
+    dmSans.variable,
+    imperialScript.variable,
+    anton.variable,
+  ].join(" "),
+};
+
+export function getTemplateFontVariables(templateId) {
+  return (
+    TEMPLATE_FONT_VARIABLES[templateId] ??
+    TEMPLATE_FONT_VARIABLES["birthday-classic"]
+  );
+}

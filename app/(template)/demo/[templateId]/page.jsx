@@ -105,7 +105,7 @@ export default async function TemplateDemoPage({ params }) {
       </div>
 
       <main>
-        {renderTemplate(template.id, {
+        {await renderTemplate(template.id, {
           content,
           sections: template.defaultSections,
           isPreview: true,

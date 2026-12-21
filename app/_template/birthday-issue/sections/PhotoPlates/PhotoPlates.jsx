@@ -37,7 +37,7 @@ export default function PhotoPlates({ content, isPreview = false }) {
       : isPreview
         ? voltStarterMemories
         : [];
-  }, [content?.memories, isPreview]);
+  }, [content, isPreview]);
 
   const useDualTracks = memories.length >= 4;
   const topRow = useMemo(

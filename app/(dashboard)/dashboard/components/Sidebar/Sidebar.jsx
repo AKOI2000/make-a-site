@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -13,8 +12,9 @@ import {
   Plus,
 } from "lucide-react";
 import { SUPPORT_URL } from "@/lib/site";
+import SidebarAccountMenu from "./SidebarAccountMenu";
+import SidebarSitesList from "./SidebarSitesList";
 import "./Sidebar.scss";
-import { logout } from "./actions";
 
 const navigation = [
   { label: "Overview", href: "/dashboard", Icon: LayoutGrid },
@@ -27,25 +27,19 @@ const RAIL_ROUTE = /^\/dashboard\/sites\/[^/]+\/edit$/;
 const FOCUSABLE =
   'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-// Exact matches only: a site's editor is marked in the site list instead.
-function isNavActive(pathname, href) {
-  return pathname === href;
-}
-
 export default function Sidebar({ user, websites = [], canCreate = true }) {
   const pathname = usePathname();
   const drawerRef = useRef(null);
   const menuButtonRef = useRef(null);
-  const accountRef = useRef(null);
 
-  // Remember which page the drawer and the account menu were opened on.
-  // Navigating changes the pathname, so both close without an effect.
+  // Remember which page each menu was opened on so navigating closes them automatically.
   const [drawerPath, setDrawerPath] = useState(null);
   const [accountPath, setAccountPath] = useState(null);
+  const [railPath, setRailPath] = useState(null);
+
   const isOpen = drawerPath === pathname;
   const isAccountOpen = accountPath === pathname;
   const isRail = RAIL_ROUTE.test(pathname);
-  const [railPath, setRailPath] = useState(null);
   const isRailOpen = isRail && railPath === pathname;
 
   function closeDrawer() {
@@ -53,16 +47,9 @@ export default function Sidebar({ user, websites = [], canCreate = true }) {
     menuButtonRef.current?.focus();
   }
 
-  // Escape closes the account menu first, then the drawer.
   useEffect(() => {
     function handleKeyDown(event) {
       if (event.key !== "Escape") return;
-
-      if (isAccountOpen) {
-        setAccountPath(null);
-        accountRef.current?.querySelector("button")?.focus();
-        return;
-      }
 
       if (isOpen) {
         setDrawerPath(null);
@@ -75,9 +62,8 @@ export default function Sidebar({ user, websites = [], canCreate = true }) {
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, isAccountOpen, isRailOpen]);
+  }, [isOpen, isRailOpen]);
 
-  // The expanded rail overlaps the page; a click outside folds it again.
   useEffect(() => {
     if (!isRailOpen) return;
 
@@ -89,22 +75,7 @@ export default function Sidebar({ user, websites = [], canCreate = true }) {
     return () => document.removeEventListener("pointerdown", handlePointerDown);
   }, [isRailOpen]);
 
-  // A click anywhere outside the account block closes its menu.
-  useEffect(() => {
-    if (!isAccountOpen) return;
-
-    function handlePointerDown(event) {
-      if (!accountRef.current?.contains(event.target)) {
-        setAccountPath(null);
-      }
-    }
-
-    document.addEventListener("pointerdown", handlePointerDown);
-    return () => document.removeEventListener("pointerdown", handlePointerDown);
-  }, [isAccountOpen]);
-
-  // While the drawer is open on small screens, focus starts inside it and
-  // Tab stays inside it.
+  // Trap focus inside the mobile drawer while open.
   useEffect(() => {
     if (!isOpen) return;
 
@@ -134,9 +105,6 @@ export default function Sidebar({ user, websites = [], canCreate = true }) {
     drawer?.addEventListener("keydown", trapFocus);
     return () => drawer?.removeEventListener("keydown", trapFocus);
   }, [isOpen]);
-
-  const name = user?.name?.trim() || "Your account";
-  const initial = name.charAt(0).toUpperCase();
 
   return (
     <>
@@ -181,7 +149,11 @@ export default function Sidebar({ user, websites = [], canCreate = true }) {
               title={isRailOpen ? "Collapse menu" : "Expand menu"}
               onClick={() => setRailPath(isRailOpen ? null : pathname)}
             >
-              {isRailOpen ? <PanelLeftClose aria-hidden="true" /> : <PanelLeftOpen aria-hidden="true" />}
+              {isRailOpen ? (
+                <PanelLeftClose aria-hidden="true" />
+              ) : (
+                <PanelLeftOpen aria-hidden="true" />
+              )}
             </button>
           )}
 
@@ -198,7 +170,11 @@ export default function Sidebar({ user, websites = [], canCreate = true }) {
         </div>
 
         {canCreate ? (
-          <Link href="/dashboard/create" className="sidebar__create" title="New website">
+          <Link
+            href="/dashboard/create"
+            className="sidebar__create"
+            title="New website"
+          >
             <Plus aria-hidden="true" />
             <span className="sidebar__text">New website</span>
           </Link>
@@ -210,7 +186,7 @@ export default function Sidebar({ user, websites = [], canCreate = true }) {
 
         <nav className="sidebar__nav" aria-label="Dashboard">
           {navigation.map((item) => {
-            const isActive = isNavActive(pathname, item.href);
+            const isActive = pathname === item.href;
 
             return (
               <Link
@@ -227,38 +203,7 @@ export default function Sidebar({ user, websites = [], canCreate = true }) {
           })}
         </nav>
 
-        {websites.length > 0 && (
-          <nav className="sidebar__sites" aria-labelledby="sidebar-sites-heading">
-            <h2 id="sidebar-sites-heading" className="sidebar__group-title">
-              Your websites
-            </h2>
-
-            <ul className="sidebar__site-list">
-              {websites.map((website) => {
-                const href = `/dashboard/sites/${website.slug}/edit`;
-                const isActive = pathname === href;
-
-                return (
-                  <li key={website.id}>
-                    <Link
-                      href={href}
-                      className={`sidebar__site ${isActive ? "sidebar__site--active" : ""}`}
-                      aria-current={isActive ? "page" : undefined}
-                    >
-                      <span className="sidebar__site-title">
-                        {website.title || "Untitled website"}
-                      </span>
-
-                      {website.status !== "PUBLISHED" && (
-                        <span className="sidebar__site-status">Draft</span>
-                      )}
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </nav>
-        )}
+        <SidebarSitesList websites={websites} pathname={pathname} />
 
         <div className="sidebar__footer">
           <a
@@ -272,61 +217,12 @@ export default function Sidebar({ user, websites = [], canCreate = true }) {
             <span className="sidebar__text">Buy us a coffee</span>
           </a>
 
-          {user && (
-            <div className="sidebar__account" ref={accountRef}>
-              <button
-                type="button"
-                className="sidebar__account-button"
-                aria-haspopup="menu"
-                aria-expanded={isAccountOpen}
-                aria-controls="sidebar-account-menu"
-                onClick={() =>
-                  setAccountPath(isAccountOpen ? null : pathname)
-                }
-              >
-                {user.image ? (
-                  <Image
-                    className="sidebar__avatar"
-                    src={user.image}
-                    alt=""
-                    width={32}
-                    height={32}
-                  />
-                ) : (
-                  <span className="sidebar__avatar sidebar__avatar--fallback" aria-hidden="true">
-                    {initial}
-                  </span>
-                )}
-
-                <span className="sidebar__account-text">
-                  <span className="sidebar__account-name">{name}</span>
-                  {user.email && (
-                    <span className="sidebar__account-email">{user.email}</span>
-                  )}
-                </span>
-
-                <svg className="sidebar__account-more" viewBox="0 0 16 16" aria-hidden="true">
-                  <circle cx="3" cy="8" r="1.3" />
-                  <circle cx="8" cy="8" r="1.3" />
-                  <circle cx="13" cy="8" r="1.3" />
-                </svg>
-              </button>
-
-              <div
-                id="sidebar-account-menu"
-                className={`sidebar__menu ${isAccountOpen ? "sidebar__menu--open" : ""}`}
-                role="menu"
-                aria-label="Account"
-                hidden={!isAccountOpen}
-              >
-                <form action={logout}>
-                  <button type="submit" className="sidebar__menu-item" role="menuitem">
-                    Log out
-                  </button>
-                </form>
-              </div>
-            </div>
-          )}
+          <SidebarAccountMenu
+            user={user}
+            isOpen={isAccountOpen}
+            onToggle={() => setAccountPath(isAccountOpen ? null : pathname)}
+            onClose={() => setAccountPath(null)}
+          />
         </div>
       </aside>
     </>

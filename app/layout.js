@@ -1,5 +1,3 @@
-import LenisProvider from "@/app/_context/LenisProvider";
-import QueryProvider from "@/app/_providers/QueryProvider";
 import "@/styles/globals.scss";
 import { jakarta } from "@/app/fonts";
 import {
@@ -55,11 +53,7 @@ export const metadata = {
 export default function RootLayout({ children }) {
   return (
     <html lang="en" className={jakarta.variable}>
-      <body>
-        <LenisProvider>
-          <QueryProvider>{children}</QueryProvider>
-        </LenisProvider>
-      </body>
+      <body>{children}</body>
     </html>
   );
 }

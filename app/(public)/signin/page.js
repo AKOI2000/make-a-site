@@ -74,12 +74,13 @@ export default async function SignInPage({ searchParams }) {
 
         <div className="signin__art">
           <Image
-            src="/signin/gift.png"
+            src="/how-it-works/guestbook.webp"
             alt="The guestbook where friends write a birthday wish"
             width={880}
             height={760}
             sizes="(max-width: 900px) 100vw, 47vw"
             priority
+            fetchPriority="high"
           />
         </div>
 

@@ -27,49 +27,48 @@ function buildVariants(reduceMotion) {
     heading: {
       hidden: {},
       visible: orchestrate({
-        delayChildren: 0.15,
-        staggerChildren: 0.18,
+        delayChildren: 0.04,
+        staggerChildren: 0.1,
       }),
     },
     line: {
       hidden: {},
       visible: orchestrate({
-        staggerChildren: 0.055,
+        staggerChildren: 0.04,
       }),
     },
     word: {
-      hidden: { y: "115%", rotate: 3, opacity: 0 },
+      hidden: { y: "105%", rotate: 2, opacity: 0 },
       visible: {
         y: "0%",
         rotate: 0,
         opacity: 1,
-        transition: tween(0.9),
+        transition: tween(0.65),
       },
     },
     copy: {
       hidden: {},
       visible: orchestrate({
-        delayChildren: 0.65,
-        staggerChildren: 0.014,
+        delayChildren: 0.18,
+        staggerChildren: 0.01,
       }),
     },
     copyWord: {
-      hidden: { opacity: 0, y: 14, filter: "blur(6px)" },
+      hidden: { opacity: 0, y: 10 },
       visible: {
         opacity: 1,
         y: 0,
-        filter: "blur(0px)",
-        transition: tween(0.5),
+        transition: tween(0.4),
       },
     },
     cta: {
-      hidden: { opacity: 0, y: 16 },
+      hidden: { opacity: 0, y: 12 },
       visible: {
         opacity: 1,
         y: 0,
         transition: reduceMotion
           ? { duration: 0 }
-          : { duration: 0.7, ease: EASE, delay: 1.05 },
+          : { duration: 0.5, ease: EASE, delay: 0.28 },
       },
     },
   };
@@ -140,7 +139,7 @@ function HeroText() {
         <motion.div variants={variants.cta}>
           <Link href="/signin" className="landing__hero-cta">
             Build a site
-            <span>
+            <span aria-hidden="true">
               <FaArrowRight />
             </span>
           </Link>

@@ -150,7 +150,7 @@ export default async function PreviewWebsitePage({ params }) {
 
   return (
     <main className="website-preview">
-      {renderTemplate(website.templateId, {
+      {await renderTemplate(website.templateId, {
         content,
         sections,
         isPreview: true,

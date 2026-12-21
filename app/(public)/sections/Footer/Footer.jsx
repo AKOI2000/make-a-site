@@ -58,20 +58,22 @@ export default function Footer({ tone = "paper" }) {
             <a
               href="https://x.com/codeAlausa"
               target="_blank"
+              rel="noopener noreferrer"
               className="primary"
             >
               Say hi to Alausa on{" "}
-              <span>
+              <span aria-hidden="true">
                 <FaXTwitter />
               </span>
             </a>
             <a
               href="https://x.com/King_George_I"
               target="_blank"
+              rel="noopener noreferrer"
               className="primary"
             >
               Say hi to George on{" "}
-              <span>
+              <span aria-hidden="true">
                 <FaXTwitter />
               </span>
             </a>
@@ -82,7 +84,7 @@ export default function Footer({ tone = "paper" }) {
               className="secondary"
             >
               Buy us a coffee{" "}
-              <span>
+              <span aria-hidden="true">
                 <FaCoffee />
               </span>
             </a>
@@ -97,8 +99,10 @@ export default function Footer({ tone = "paper" }) {
           </div>
         </div>
 
-        <div className="landing__footer-brand">
-          <h1 ref={brandRef}>Make-A-Site</h1>
+        <div className="landing__footer-brand" aria-hidden="true">
+          <p ref={brandRef} className="landing__footer-brand-word">
+            Make-A-Site
+          </p>
         </div>
       </div>
     </footer>

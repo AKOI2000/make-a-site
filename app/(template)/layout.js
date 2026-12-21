@@ -1,4 +1,5 @@
-import { templateFontVariables } from "@/app/fonts";
+import LenisProvider from "@/app/_context/LenisProvider";
+import { templateChromeFontVariables } from "@/app/fonts";
 
 export const metadata = {
   title: {
@@ -10,8 +11,10 @@ export const metadata = {
 
 export default function TemplateLayout({ children }) {
   return (
-    <div className={`gift-site-font-scope ${templateFontVariables}`}>
-      {children}
-    </div>
+    <LenisProvider>
+      <div className={`gift-site-font-scope ${templateChromeFontVariables}`}>
+        {children}
+      </div>
+    </LenisProvider>
   );
 }

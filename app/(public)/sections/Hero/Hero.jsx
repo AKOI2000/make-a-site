@@ -11,44 +11,15 @@ export default function Hero() {
 
       <div className="landing__hero-visual" aria-hidden="true">
         <Image
-          src="https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=2200&q=90"
-          alt="birthday post"
+          src="https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=1600&q=80"
+          alt=""
           width={1600}
           height={600}
-          // fill
-          // unoptimized
           priority
-          sizes="100vw"
+          fetchPriority="high"
+          sizes="(max-width: 768px) 100vw, 96vw"
         />
       </div>
-
-      {/* <Image
-        src="https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=2200&q=90"
-        alt=""
-        fill
-        unoptimized
-        priority
-        sizes="100vw"
-      /> */}
-
-      {/* <div className="landing__hero-content">
-        <span className="landing__hero-kicker">A more personal kind of gift</span>
-        <h1 className="landing__title landing__title--xl">
-          Their story.
-          <br />
-          <span>Your gift.</span>
-        </h1>
-        <p className="landing__hero-copy">
-          Bring your favourite photos, memories and words together in a website made just for them.
-        </p>
-        <Link href="/signin" className="landing__hero-cta">
-          Create their gift <span aria-hidden="true">↗</span>
-        </Link>
-      </div>
-      <div className="landing__hero-caption" aria-hidden="true">
-        <span>Made for the people who matter</span>
-        <span>Photos · Words · Memories</span>
-      </div> */}
     </section>
   );
 }

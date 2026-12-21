@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 
+import { getTemplateFontVariables } from "@/app/fonts";
 import { getPublishedWebsiteBySlug } from "@/lib/data/websites";
 import { VISITOR_COOKIE, isValidVisitorId } from "@/lib/guestbook-visitor";
 import { prisma } from "@/lib/prisma";
@@ -100,6 +101,7 @@ export default async function GuestbookPage({ params }) {
   }
 
   const recipientName = getRecipientName(website);
+  const templateFonts = getTemplateFontVariables(website.templateId);
   const themeStyle = getGuestbookThemeStyle(getTemplateById(website.templateId));
   const wishCount = website.guestbook?.wishCount ?? 0;
   // Websites without a guestbook record get one, open, on first submission.
@@ -113,7 +115,7 @@ export default async function GuestbookPage({ params }) {
     .map((wish) => wish.guestName);
 
   return (
-    <main className="public-guestbook" style={themeStyle}>
+    <main className={`public-guestbook ${templateFonts}`} style={themeStyle}>
       {returningWish ? (
         <SentWish
           slug={slug}

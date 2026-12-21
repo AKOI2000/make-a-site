@@ -15,6 +15,10 @@ const eslintConfig = defineConfig([
     ".wrangler/**",
     "app/generated/**",
     "cloudflare-env.d.ts",
+    // Local AI coding assistant skills.
+    ".agents/**",
+    ".claude/**",
+    ".windsurf/**",
   ]),
 ]);
 

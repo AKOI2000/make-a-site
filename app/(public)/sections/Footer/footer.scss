@@ -126,14 +126,14 @@
 
   &-who-copy-word {
     display: inline-block;
-    will-change: transform, opacity, filter;
+    will-change: transform, opacity;
   }
 
   &-who-note {
     display: block;
     width: fit-content;
     margin-top: 1em;
-    will-change: transform, opacity, filter;
+    will-change: transform, opacity;
 
     @include respond(md) {
       margin-inline: auto;
@@ -228,7 +228,9 @@
   &-brand {
     text-align: center;
 
-    h1 {
+    &-word {
+      margin: 0;
+      font-weight: 700;
       letter-spacing: -0.02em;
       display: inline-block;
       height: 0.65em;

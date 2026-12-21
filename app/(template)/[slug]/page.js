@@ -134,7 +134,7 @@ export default async function Page({ params }) {
 
   return (
     <main>
-      {renderTemplate(website.templateId, {
+      {await renderTemplate(website.templateId, {
         content,
         sections: website.sections,
       })}
