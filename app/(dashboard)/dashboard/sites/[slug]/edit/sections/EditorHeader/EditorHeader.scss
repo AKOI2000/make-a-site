@@ -246,3 +246,62 @@
     opacity: 0;
   }
 }
+
+.editor-support {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.2rem;
+  padding: 1rem 2.4rem;
+  background: var(--dash-candle-tint);
+  border-bottom: 0.1rem solid var(--dash-line);
+  color: var(--dash-candle-ink);
+
+  &__text {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    margin: 0;
+    font-size: 1.35rem;
+    line-height: 1.5;
+    color: var(--dash-candle-ink);
+  }
+
+  &__icon {
+    width: 1.5rem;
+    height: 1.5rem;
+    flex-shrink: 0;
+  }
+
+  &__link {
+    font-weight: 600;
+    color: var(--dash-ink);
+    text-decoration: underline;
+    text-underline-offset: 0.3rem;
+  }
+
+  &__dismiss {
+    display: grid;
+    place-items: center;
+    width: 2.8rem;
+    height: 2.8rem;
+    flex-shrink: 0;
+    border-radius: var(--dash-radius-sm);
+    color: var(--dash-candle-ink);
+    cursor: pointer;
+
+    &:hover {
+      background: var(--dash-tint);
+      color: var(--dash-ink);
+    }
+
+    svg {
+      width: 1.4rem;
+      height: 1.4rem;
+    }
+  }
+
+  @include respond(sm) {
+    padding: 1rem 1.6rem;
+  }
+}

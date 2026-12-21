@@ -4,7 +4,15 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Globe, LayoutGrid, PanelLeftClose, PanelLeftOpen, Plus } from "lucide-react";
+import {
+  Coffee,
+  Globe,
+  LayoutGrid,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Plus,
+} from "lucide-react";
+import { SUPPORT_URL } from "@/lib/site";
 import "./Sidebar.scss";
 import { logout } from "./actions";
 
@@ -252,61 +260,74 @@ export default function Sidebar({ user, websites = [], canCreate = true }) {
           </nav>
         )}
 
-        {user && (
-          <div className="sidebar__account" ref={accountRef}>
-            <button
-              type="button"
-              className="sidebar__account-button"
-              aria-haspopup="menu"
-              aria-expanded={isAccountOpen}
-              aria-controls="sidebar-account-menu"
-              onClick={() =>
-                setAccountPath(isAccountOpen ? null : pathname)
-              }
-            >
-              {user.image ? (
-                <Image
-                  className="sidebar__avatar"
-                  src={user.image}
-                  alt=""
-                  width={32}
-                  height={32}
-                />
-              ) : (
-                <span className="sidebar__avatar sidebar__avatar--fallback" aria-hidden="true">
-                  {initial}
-                </span>
-              )}
+        <div className="sidebar__footer">
+          <a
+            href={SUPPORT_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="sidebar__coffee"
+            title="Buy us a coffee"
+          >
+            <Coffee className="sidebar__icon" aria-hidden="true" />
+            <span className="sidebar__text">Buy us a coffee</span>
+          </a>
 
-              <span className="sidebar__account-text">
-                <span className="sidebar__account-name">{name}</span>
-                {user.email && (
-                  <span className="sidebar__account-email">{user.email}</span>
+          {user && (
+            <div className="sidebar__account" ref={accountRef}>
+              <button
+                type="button"
+                className="sidebar__account-button"
+                aria-haspopup="menu"
+                aria-expanded={isAccountOpen}
+                aria-controls="sidebar-account-menu"
+                onClick={() =>
+                  setAccountPath(isAccountOpen ? null : pathname)
+                }
+              >
+                {user.image ? (
+                  <Image
+                    className="sidebar__avatar"
+                    src={user.image}
+                    alt=""
+                    width={32}
+                    height={32}
+                  />
+                ) : (
+                  <span className="sidebar__avatar sidebar__avatar--fallback" aria-hidden="true">
+                    {initial}
+                  </span>
                 )}
-              </span>
 
-              <svg className="sidebar__account-more" viewBox="0 0 16 16" aria-hidden="true">
-                <circle cx="3" cy="8" r="1.3" />
-                <circle cx="8" cy="8" r="1.3" />
-                <circle cx="13" cy="8" r="1.3" />
-              </svg>
-            </button>
+                <span className="sidebar__account-text">
+                  <span className="sidebar__account-name">{name}</span>
+                  {user.email && (
+                    <span className="sidebar__account-email">{user.email}</span>
+                  )}
+                </span>
 
-            <div
-              id="sidebar-account-menu"
-              className={`sidebar__menu ${isAccountOpen ? "sidebar__menu--open" : ""}`}
-              role="menu"
-              aria-label="Account"
-              hidden={!isAccountOpen}
-            >
-              <form action={logout}>
-                <button type="submit" className="sidebar__menu-item" role="menuitem">
-                  Log out
-                </button>
-              </form>
+                <svg className="sidebar__account-more" viewBox="0 0 16 16" aria-hidden="true">
+                  <circle cx="3" cy="8" r="1.3" />
+                  <circle cx="8" cy="8" r="1.3" />
+                  <circle cx="13" cy="8" r="1.3" />
+                </svg>
+              </button>
+
+              <div
+                id="sidebar-account-menu"
+                className={`sidebar__menu ${isAccountOpen ? "sidebar__menu--open" : ""}`}
+                role="menu"
+                aria-label="Account"
+                hidden={!isAccountOpen}
+              >
+                <form action={logout}>
+                  <button type="submit" className="sidebar__menu-item" role="menuitem">
+                    Log out
+                  </button>
+                </form>
+              </div>
             </div>
-          </div>
-        )}
+          )}
+        </div>
       </aside>
     </>
   );

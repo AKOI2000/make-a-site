@@ -9,6 +9,17 @@
     padding: 0rem;
   }
 
+  &--plum {
+    padding: 0;
+    background-color: var(--color-home-bg);
+
+    .landing__footer-inner {
+      border-radius: 0;
+      border-top: 1px solid rgba(250, 145, 201, 0.22);
+      padding-top: 6rem;
+    }
+  }
+
   &-inner {
     border-radius: 2rem 2rem 0 0;
     background-color: var(--color-home-bg);
@@ -173,10 +184,18 @@
       }
     }
 
+    &-links {
+      display: flex;
+      align-items: center;
+      gap: 2.2rem;
+    }
+
     &-copy {
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 1.6rem;
+      flex-wrap: wrap;
 
       a {
         font-size: 1.4rem;

@@ -1,0 +1,90 @@
+@use "../../../../styles/mixin" as *;
+
+.demo-page {
+  position: relative;
+  width: 100%;
+}
+
+.demo-bar {
+  position: fixed;
+  top: 1.6rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 300;
+
+  display: flex;
+  align-items: center;
+  gap: 1.4rem;
+  padding: 0.65rem 0.75rem 0.65rem 1.6rem;
+  max-width: calc(100vw - 2.4rem);
+
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(14, 13, 12, 0.84);
+  backdrop-filter: blur(12px);
+  color: #f4f0e8;
+  font-family: var(--font-jakarta), system-ui, sans-serif;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.24);
+
+  &__back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-size: 1.3rem;
+    font-weight: 500;
+    color: rgba(244, 240, 232, 0.82);
+    white-space: nowrap;
+    transition: color 160ms ease;
+
+    svg {
+      width: 1.45rem;
+      height: 1.45rem;
+      flex-shrink: 0;
+    }
+
+    &:hover {
+      color: #ffffff;
+    }
+  }
+
+  &__name {
+    font-size: 1.25rem;
+    color: rgba(244, 240, 232, 0.48);
+    white-space: nowrap;
+    padding-inline: 1rem;
+    border-left: 1px solid rgba(244, 240, 232, 0.16);
+    border-right: 1px solid rgba(244, 240, 232, 0.16);
+
+    @include respond(sm) {
+      display: none;
+    }
+  }
+
+  &__cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.7rem 1.5rem;
+    border-radius: 999px;
+    background: #f4f0e8;
+    color: #0e0d0c;
+    font-size: 1.3rem;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: opacity 160ms ease, transform 140ms ease;
+
+    svg {
+      width: 1.45rem;
+      height: 1.45rem;
+      flex-shrink: 0;
+    }
+
+    &:hover {
+      opacity: 0.92;
+    }
+
+    &:active {
+      transform: scale(0.97);
+    }
+  }
+}

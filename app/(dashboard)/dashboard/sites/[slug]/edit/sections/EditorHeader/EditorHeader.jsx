@@ -2,9 +2,10 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { Coffee, X } from "lucide-react";
 import { publishWebsite } from "./publish-actions";
 import { useEditor } from "../../editor-context";
-import { SITE_URL } from "@/lib/site";
+import { SITE_URL, SUPPORT_URL } from "@/lib/site";
 import ActionMenu from "@/app/(dashboard)/dashboard/components/ActionMenu/ActionMenu";
 import CopyLinkButton from "@/app/(dashboard)/dashboard/components/CopyLinkButton/CopyLinkButton";
 import DeleteWebsiteModal from "@/app/components/modals/DeleteWebsiteModal/DeleteWebsiteModal";
@@ -100,6 +101,7 @@ function useDeleteWebsite(website) {
 export default function EditorHeader({ website, showPreviewLink }) {
   const { save } = useEditor();
   const [isPublished, setIsPublished] = useState(website.status === "PUBLISHED");
+  const [showSupportBanner, setShowSupportBanner] = useState(false);
   const [isPending, startTransition] = useTransition();
   const deletion = useDeleteWebsite(website);
 
@@ -107,12 +109,17 @@ export default function EditorHeader({ website, showPreviewLink }) {
   const previewHref = `/dashboard/sites/${website.slug}/preview`;
 
   function handlePublish() {
+    const wasDraft = !isPublished;
+
     startTransition(async () => {
       const result = await save("publish", () => publishWebsite(website.id), {
         refreshPreview: false,
       });
 
-      if (result?.success) setIsPublished(true);
+      if (result?.success) {
+        setIsPublished(true);
+        if (wasDraft) setShowSupportBanner(true);
+      }
     });
   }
 
@@ -125,63 +132,94 @@ export default function EditorHeader({ website, showPreviewLink }) {
   ];
 
   return (
-    <header className="editor-header">
-      <div className="editor-header__identity">
-        <div className="editor-header__heading">
-          <h1 className="editor-header__title">{website.title || "Untitled website"}</h1>
-          <span
-            className={`editor-header__status editor-header__status--${isPublished ? "published" : "draft"}`}
-          >
-            {isPublished ? "Published" : "Draft"}
-          </span>
+    <>
+      <header className="editor-header">
+        <div className="editor-header__identity">
+          <div className="editor-header__heading">
+            <h1 className="editor-header__title">{website.title || "Untitled website"}</h1>
+            <span
+              className={`editor-header__status editor-header__status--${isPublished ? "published" : "draft"}`}
+            >
+              {isPublished ? "Published" : "Draft"}
+            </span>
+          </div>
+
+          {isPublished ? (
+            <div className="editor-header__link">
+              <a href={`/${website.slug}`} target="_blank" rel="noopener noreferrer">
+                {SITE_HOST}/{website.slug}
+              </a>
+              <CopyLinkButton url={siteUrl} />
+            </div>
+          ) : (
+            <p className="editor-header__hint">Only you can see it until you publish.</p>
+          )}
         </div>
 
-        {isPublished ? (
-          <div className="editor-header__link">
-            <a href={`/${website.slug}`} target="_blank" rel="noopener noreferrer">
-              {SITE_HOST}/{website.slug}
+        <div className="editor-header__actions">
+          <SaveStatus />
+
+          {showPreviewLink && (
+            <a
+              href={previewHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="editor-header__secondary"
+            >
+              Preview
             </a>
-            <CopyLinkButton url={siteUrl} />
-          </div>
-        ) : (
-          <p className="editor-header__hint">Only you can see it until you publish.</p>
-        )}
-      </div>
+          )}
 
-      <div className="editor-header__actions">
-        <SaveStatus />
-
-        {showPreviewLink && (
-          <a
-            href={previewHref}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="editor-header__secondary"
+          <button
+            type="button"
+            className="editor-header__publish"
+            data-pending={isPending}
+            disabled={isPending}
+            onClick={handlePublish}
+            title={isPublished ? "Publish your latest changes to the live site" : undefined}
           >
-            Preview
-          </a>
-        )}
+            <span className="editor-header__publish-label">
+              {isPublished ? "Update live site" : "Publish"}
+            </span>
+            <span className="editor-header__publish-label" aria-hidden="true">
+              {isPublished ? "Updating" : "Publishing"}
+            </span>
+          </button>
 
-        <button
-          type="button"
-          className="editor-header__publish"
-          data-pending={isPending}
-          disabled={isPending}
-          onClick={handlePublish}
-          title={isPublished ? "Publish your latest changes to the live site" : undefined}
-        >
-          <span className="editor-header__publish-label">
-            {isPublished ? "Update live site" : "Publish"}
-          </span>
-          <span className="editor-header__publish-label" aria-hidden="true">
-            {isPublished ? "Updating" : "Publishing"}
-          </span>
-        </button>
+          <ActionMenu label="More actions" items={menuItems} align="end" />
+        </div>
 
-        <ActionMenu label="More actions" items={menuItems} align="end" />
-      </div>
+        {deletion.modal}
+      </header>
 
-      {deletion.modal}
-    </header>
+      {showSupportBanner && (
+        <div className="editor-support" role="status">
+          <p className="editor-support__text">
+            <Coffee className="editor-support__icon" aria-hidden="true" />
+            <span>
+              Your gift is live. Make-A-Site is free to use — if it made their
+              day,{" "}
+              <a
+                href={SUPPORT_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="editor-support__link"
+              >
+                buy us a coffee
+              </a>
+              .
+            </span>
+          </p>
+          <button
+            type="button"
+            className="editor-support__dismiss"
+            onClick={() => setShowSupportBanner(false)}
+            aria-label="Dismiss support note"
+          >
+            <X aria-hidden="true" />
+          </button>
+        </div>
+      )}
+    </>
   );
 }

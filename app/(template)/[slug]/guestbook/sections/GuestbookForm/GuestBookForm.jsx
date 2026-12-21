@@ -15,8 +15,6 @@ import SentWish from "../SentWish";
 import WishPreview from "./WishPreview";
 import "./GuestBookForm.scss";
 
-// The counter appears once the message gets close to the limit.
-const COUNTER_FROM = MAX_MESSAGE_LENGTH - 400;
 // The remaining spaces are only mentioned when they are running out.
 const SPACES_WARNING_FROM = 5;
 
@@ -320,7 +318,7 @@ export default function GuestbookForm({
               onChange={(event) => changeMessage(event.target.value)}
               maxLength={MAX_MESSAGE_LENGTH}
               rows={6}
-              aria-describedby={message.length >= COUNTER_FROM ? "message-count" : undefined}
+              aria-describedby="message-count"
               readOnly={isSending}
               required
             />
@@ -338,11 +336,9 @@ export default function GuestbookForm({
                 ))}
               </div>
             )}
-            {message.length >= COUNTER_FROM && (
-              <span className="guestbook__count" id="message-count" aria-live="polite">
-                {message.length.toLocaleString()} / {MAX_MESSAGE_LENGTH.toLocaleString()}
-              </span>
-            )}
+            <span className="guestbook__count" id="message-count" aria-live="polite">
+              {message.length.toLocaleString()} / {MAX_MESSAGE_LENGTH.toLocaleString()}
+            </span>
           </div>
 
           <div className="guestbook__field">

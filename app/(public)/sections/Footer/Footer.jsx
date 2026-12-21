@@ -9,7 +9,7 @@ import { useRef, useEffect } from "react";
 import fitty from "fitty";
 import FooterWhoText from "./FooterWhoText";
 
-export default function Footer() {
+export default function Footer({ tone = "paper" }) {
   const brandRef = useRef(null);
   const date = new Date();
   const currentYear = date.getFullYear();
@@ -33,7 +33,7 @@ export default function Footer() {
   }, []);
 
   return (
-    <footer className="landing__footer">
+    <footer className={`landing__footer${tone === "plum" ? " landing__footer--plum" : ""}`}>
       <div className="landing__footer-inner">
         <div className="landing__footer-who">
           <div className="landing__footer-who-img-box">
@@ -89,7 +89,10 @@ export default function Footer() {
           </div>
 
           <div className="landing__footer-footer-copy">
-            <Link href={"/privacy"}>Privacy Policy</Link>
+            <div className="landing__footer-footer-links">
+              <Link href={"/faq"}>FAQ</Link>
+              <Link href={"/privacy"}>Privacy Policy</Link>
+            </div>
             <p>&copy; {currentYear} Make-a-site.</p>
           </div>
         </div>

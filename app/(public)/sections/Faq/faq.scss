@@ -1,0 +1,185 @@
+@use "../../../../styles/mixin" as *;
+@use "../../../../styles/variables" as *;
+
+.faq-page {
+  width: 100%;
+  min-height: calc(100dvh - 8rem);
+  background-color: var(--color-home-bg);
+  color: var(--color-white);
+  padding: clamp(5.2rem, 8vw, 9.6rem) clamp(2.4rem, 5vw, 5.6rem)
+    clamp(8.8rem, 12vw, 13.6rem);
+
+  &__inner {
+    max-width: 136rem;
+    margin-inline: auto;
+    display: flex;
+    flex-direction: column;
+    gap: clamp(4.8rem, 7vw, 7.6rem);
+  }
+
+  &__head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 2.4rem;
+    flex-wrap: wrap;
+  }
+
+  &__title {
+    margin: 0;
+    text-align: left;
+    font-size: clamp(5.2rem, 8vw, 9.2rem);
+    font-weight: 500;
+    line-height: 0.94;
+    letter-spacing: -0.04em;
+    color: var(--color-white);
+  }
+
+  &__demo-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.7rem;
+    padding-bottom: 0.6rem;
+    font-size: 1.5rem;
+    font-weight: 500;
+    color: var(--color-home-fg);
+    border-bottom: 1px solid rgba(250, 145, 201, 0.36);
+    transition: border-color 180ms ease, color 180ms ease;
+
+    svg {
+      width: 1.6rem;
+      height: 1.6rem;
+      flex-shrink: 0;
+      transition: transform 200ms cubic-bezier(0.23, 1, 0.32, 1);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      &:hover {
+        color: var(--color-white);
+        border-color: var(--color-white);
+
+        svg {
+          transform: translateX(3px);
+        }
+      }
+    }
+  }
+}
+
+.faq-list {
+  width: 100%;
+  border-top: 1px solid rgba(250, 145, 201, 0.24);
+}
+
+.faq-row {
+  border-bottom: 1px solid rgba(250, 145, 201, 0.24);
+  transition: background-color 200ms ease;
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      background-color: rgba(250, 145, 201, 0.04);
+    }
+  }
+
+  &__trigger {
+    width: 100%;
+    padding: clamp(2.2rem, 3vw, 3rem) 0;
+    display: grid;
+    grid-template-columns: minmax(5.6rem, 32%) minmax(0, 1fr) 4.4rem;
+    gap: 2.4rem;
+    align-items: center;
+    text-align: left;
+    color: var(--color-white);
+    cursor: pointer;
+
+    @include respond(md) {
+      grid-template-columns: 4rem minmax(0, 1fr) 3.4rem;
+      gap: 1.4rem;
+    }
+  }
+
+  &__num {
+    font-size: 1.5rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-home-fg);
+    opacity: 0.78;
+    transition: opacity 180ms ease;
+  }
+
+  &[data-open="true"] &__num {
+    opacity: 1;
+  }
+
+  &__question {
+    font-size: clamp(1.85rem, 2.2vw, 2.45rem);
+    font-weight: 500;
+    line-height: 1.28;
+    letter-spacing: -0.02em;
+    color: var(--color-white);
+  }
+
+  &__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    color: var(--color-home-fg);
+
+    svg {
+      width: 2.2rem;
+      height: 2.2rem;
+      transition: transform 280ms cubic-bezier(0.23, 1, 0.32, 1);
+    }
+  }
+
+  &[data-open="true"] &__icon svg {
+    transform: rotate(180deg);
+  }
+
+  // Smooth CSS grid-row collapse keeps full text in SSR HTML for Google & AI crawlers.
+  &__collapse {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 300ms cubic-bezier(0.23, 1, 0.32, 1);
+
+    &[data-open="true"] {
+      grid-template-rows: 1fr;
+    }
+  }
+
+  &__collapse-inner {
+    overflow: hidden;
+  }
+
+  &__answer-grid {
+    display: grid;
+    grid-template-columns: minmax(5.6rem, 32%) minmax(0, 1fr) 4.4rem;
+    gap: 2.4rem;
+    padding-bottom: clamp(2.6rem, 3.4vw, 3.6rem);
+
+    @include respond(md) {
+      grid-template-columns: 4rem minmax(0, 1fr) 3.4rem;
+      gap: 1.4rem;
+    }
+
+    @include respond(sm) {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  &__answer {
+    margin: 0;
+    font-size: clamp(1.5rem, 1.65vw, 1.7rem);
+    font-weight: 400;
+    line-height: 1.68;
+    color: rgba(247, 245, 240, 0.76);
+    max-width: 58ch;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &__collapse,
+    &__icon svg {
+      transition: none;
+    }
+  }
+}

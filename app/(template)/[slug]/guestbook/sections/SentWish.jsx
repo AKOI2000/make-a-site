@@ -168,8 +168,12 @@ export default function SentWish({
               }}
               maxLength={MAX_MESSAGE_LENGTH}
               rows={6}
+              aria-describedby="edit-message-count"
               readOnly={isBusy}
             />
+            <span className="guestbook__count" id="edit-message-count" aria-live="polite">
+              {draftMessage.length.toLocaleString()} / {MAX_MESSAGE_LENGTH.toLocaleString()}
+            </span>
             {wish.photoUrl && (
               <span className="guestbook__hint">
                 To change the photo, delete this wish and write a new one.

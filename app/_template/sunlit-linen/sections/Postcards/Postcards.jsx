@@ -59,20 +59,45 @@ export default function Postcards({ content, isPreview = false }) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [expanded, setExpanded] = useState(false);
   const [hasOverflow, setHasOverflow] = useState(false);
+  const [messageNode, setMessageNode] = useState(null);
 
-  const messageRef = useRef(null);
   const itemRefs = useRef([]);
   const shouldReduceMotion = useReducedMotion();
 
   const safeIndex = wishes.length > 0 ? activeIndex % wishes.length : 0;
   const active = wishes[safeIndex] ?? null;
 
-  // Detect whether the current wish exceeds the clean 8-line reading window.
+  // Measure overflow against the actual mounted <p> node (handles AnimatePresence
+  // mode="wait" delayed mounts, viewport resizes, and late webfont loads).
   useEffect(() => {
-    const el = messageRef.current;
-    if (!el || expanded) return;
-    setHasOverflow(el.scrollHeight > el.clientHeight + 2);
-  }, [active?.id, active?.message, expanded]);
+    if (!messageNode || expanded) return;
+
+    const measure = () => {
+      setHasOverflow(messageNode.scrollHeight > messageNode.clientHeight + 2);
+    };
+
+    measure();
+    const rafId = requestAnimationFrame(measure);
+
+    let observer;
+    if (typeof ResizeObserver !== "undefined") {
+      observer = new ResizeObserver(measure);
+      observer.observe(messageNode);
+    }
+
+    let cancelled = false;
+    if (typeof document !== "undefined" && document.fonts?.ready) {
+      document.fonts.ready.then(() => {
+        if (!cancelled) measure();
+      });
+    }
+
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(rafId);
+      observer?.disconnect();
+    };
+  }, [messageNode, active?.id, active?.message, expanded]);
 
   // Keep the active guest visible inside the scrollable name rail (supports 20+ guests cleanly).
   useEffect(() => {
@@ -115,6 +140,7 @@ export default function Postcards({ content, isPreview = false }) {
   function selectIndex(idx) {
     setActiveIndex(idx);
     setExpanded(false);
+    setHasOverflow(false);
   }
 
   function stepPrev() {
@@ -244,7 +270,7 @@ export default function Postcards({ content, isPreview = false }) {
         <div className="sl-wishes__stage">
           <AnimatePresence mode="wait">
             <motion.div
-              key={`${active.id}-${expanded}`}
+              key={active.id}
               className="sl-wishes__copy"
               initial={
                 shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 10 }
@@ -253,14 +279,18 @@ export default function Postcards({ content, isPreview = false }) {
               exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
               transition={{ duration: 0.24, ease: [0.23, 1, 0.32, 1] }}
             >
-              <p
-                ref={messageRef}
-                className="sl-wishes__message"
-                data-clamped={!expanded}
-                data-lenis-prevent={expanded || undefined}
+              <div
+                className="sl-wishes__message-wrap"
+                data-truncated={!expanded && hasOverflow}
               >
-                {active.message}
-              </p>
+                <p
+                  ref={setMessageNode}
+                  className="sl-wishes__message"
+                  data-clamped={!expanded}
+                >
+                  {active.message}
+                </p>
+              </div>
 
               <p className="sl-wishes__byline">— {active.name}</p>
             </motion.div>
@@ -270,6 +300,7 @@ export default function Postcards({ content, isPreview = false }) {
             <button
               type="button"
               className="sl-wishes__toggle"
+              aria-expanded={false}
               onClick={() => setExpanded(true)}
             >
               Read full note
@@ -280,6 +311,7 @@ export default function Postcards({ content, isPreview = false }) {
             <button
               type="button"
               className="sl-wishes__toggle"
+              aria-expanded={true}
               onClick={() => setExpanded(false)}
             >
               Show less
